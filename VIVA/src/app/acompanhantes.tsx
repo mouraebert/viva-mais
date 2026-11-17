@@ -1,15 +1,15 @@
-import { supabase } from '@/supabase/supabase';
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList, StyleSheet,
+  FlatList,
+  StyleSheet,
   Text,
   TouchableOpacity,
-  View
+  View,
 } from 'react-native';
 import { API_URL } from '../constants/api';
-
 
 type AcompanhanteAPI = {
   id: number;
@@ -19,6 +19,10 @@ type AcompanhanteAPI = {
   servico: string | null;
   valorHora: number | string | null;
   valor_hora?: number | string | null;
+};
+
+type AvaliacaoAPI = {
+  nota: number;
 };
 
 type Acompanhante = {
@@ -63,7 +67,7 @@ export default function AcompanhantesScreen() {
     try {
       setCarregando(true);
 
-      // Busca os acompanhantes pela API Java Spring Boot.
+      // Busca os acompanhantes pelo Spring Boot.
       const resposta = await fetch(`${API_URL}/acompanhantes`);
 
       if (!resposta.ok) {
@@ -75,76 +79,89 @@ export default function AcompanhantesScreen() {
       const dadosApi: AcompanhanteAPI[] = await resposta.json();
       const dados = dadosApi ?? [];
 
-      // Busca as avaliações reais no Supabase.
-      const ids = dados.map((item) => item.id);
+      // Busca as avaliações de cada acompanhante pelo backend.
+      const resultadosAvaliacoes = await Promise.all(
+        dados.map(async (acompanhante) => {
+          try {
+            const respostaAvaliacoes = await fetch(
+              `${API_URL}/avaliacoes/acompanhante/${acompanhante.id}`
+            );
 
-      let avaliacoes: {
-        acompanhante_id: number;
-        nota: number;
-      }[] = [];
+            if (!respostaAvaliacoes.ok) {
+              throw new Error(
+                `Erro ao buscar avaliações: ${respostaAvaliacoes.status}`
+              );
+            }
 
-      if (ids.length > 0) {
-        const {
-          data: dadosAvaliacoes,
-          error: erroAvaliacoes,
-        } = await supabase
-          .from('avaliacoes')
-          .select('acompanhante_id, nota')
-          .in('acompanhante_id', ids);
+            const avaliacoes: AvaliacaoAPI[] =
+              await respostaAvaliacoes.json();
 
-        if (erroAvaliacoes) {
-          // A falha das avaliações não deve ocultar os acompanhantes.
-          console.log(
-            'Erro ao buscar avaliações no Supabase; mantendo a listagem:',
-            erroAvaliacoes
-          );
-        } else {
-          avaliacoes = (dadosAvaliacoes ?? []).map((item) => ({
-            acompanhante_id: Number(item.acompanhante_id),
-            nota: Number(item.nota),
-          }));
-        }
-      }
+            const notas = (avaliacoes ?? [])
+              .map((item) => Number(item.nota))
+              .filter((nota) => Number.isFinite(nota) && nota >= 1 && nota <= 5);
 
-      // Calcula a média e a quantidade de avaliações.
+            const quantidade = notas.length;
+
+            const media =
+              quantidade > 0
+                ? Number(
+                    (
+                      notas.reduce((soma, nota) => soma + nota, 0) /
+                      quantidade
+                    ).toFixed(1)
+                  )
+                : null;
+
+            return {
+              id: acompanhante.id,
+              media,
+              quantidade,
+            };
+          } catch (erro) {
+            console.log(
+              `Não foi possível buscar avaliações do acompanhante ${acompanhante.id}:`,
+              erro
+            );
+
+            // Mantém o acompanhante na lista mesmo se as avaliações falharem.
+            return {
+              id: acompanhante.id,
+              media: null,
+              quantidade: 0,
+            };
+          }
+        })
+      );
+
+      // Organiza as avaliações por acompanhante.
       const resumo: Record<
         number,
-        { soma: number; quantidade: number }
+        { media: number | null; quantidade: number }
       > = {};
 
-      for (const avaliacao of avaliacoes) {
-        const id = avaliacao.acompanhante_id;
-
-        if (!resumo[id]) {
-          resumo[id] = { soma: 0, quantidade: 0 };
-        }
-
-        resumo[id].soma += avaliacao.nota;
-        resumo[id].quantidade += 1;
+      for (const resultado of resultadosAvaliacoes) {
+        resumo[resultado.id] = {
+          media: resultado.media,
+          quantidade: resultado.quantidade,
+        };
       }
 
-      // Converte o formato recebido do Java para o formato da tela.
+      // Converte os dados do Java para o formato utilizado pela tela.
       let lista: Acompanhante[] = dados.map((item) => {
         const resultado = resumo[item.id];
-
-        const media =
-          resultado && resultado.quantidade > 0
-            ? Number(
-                (
-                  resultado.soma / resultado.quantidade
-                ).toFixed(1)
-              )
-            : null;
 
         return {
           id: Number(item.id),
           nome: item.nome,
           experiencia: String(item.experiencia ?? ''),
-          avaliacao: media ?? (
-            item.avaliacao != null && Number.isFinite(Number(item.avaliacao))
-              ? Number(item.avaliacao)
-              : null
-          ),
+          avaliacao:
+            resultado?.media ??
+            (
+              item.avaliacao != null &&
+              Number.isFinite(Number(item.avaliacao))
+                ? Number(item.avaliacao)
+                : null
+            ),
           totalAvaliacoes: resultado?.quantidade ?? 0,
           servico: String(item.servico ?? ''),
           valor_hora: Number(
@@ -164,8 +181,7 @@ export default function AcompanhantesScreen() {
 
         lista = lista.filter(
           (item) =>
-            normalizarTexto(item.servico) ===
-            servicoNormalizado
+            normalizarTexto(item.servico) === servicoNormalizado
         );
       }
 

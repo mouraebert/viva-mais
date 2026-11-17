@@ -13,15 +13,22 @@ import java.util.Map;
 @Service
 public class GeminiService {
 
-    @Value("${gemini.api.key}")
+    @Value("${gemini.api.key:}")
     private String apiKey;
 
     private final RestClient restClient = RestClient.create();
 
     public String conversar(String mensagem) {
+
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new IllegalStateException(
+                "Assistente VIVA+ indisponível no momento. A IA ainda não foi configurada."
+            );
+        }
+
         String url =
             "https://generativelanguage.googleapis.com/v1beta/models/"
-            + "gemini-3.5-flash:generateContent";
+            + "gemini-3.7-flash:generateContent";
 
         String instrucao = """
             Você é o assistente virtual do VIVA+, um aplicativo que

@@ -1,4 +1,6 @@
-import { supabase } from '@/supabase/supabase';
+
+import { API_URL } from '@/constants/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
@@ -10,9 +12,16 @@ import {
   View,
 } from 'react-native';
 
+type Usuario = {
+  id: number;
+  nome: string;
+  email: string;
+  tipo: string;
+};
+
 type Atendimento = {
   id: number;
-  acompanhante_id: number;
+  acompanhanteId: number;
   data: string;
   horario: string;
   local: string;
@@ -25,17 +34,15 @@ type Acompanhante = {
   nome: string;
 };
 
-type AtendimentoComAcompanhante =
-  Atendimento & {
-    acompanhante?: Acompanhante;
-  };
+type AtendimentoComAcompanhante = Atendimento & {
+  acompanhante?: Acompanhante;
+};
 
 export default function MeusAtendimentosScreen() {
   const [atendimentos, setAtendimentos] =
     useState<AtendimentoComAcompanhante[]>([]);
 
-  const [carregando, setCarregando] =
-    useState(true);
+  const [carregando, setCarregando] = useState(true);
 
   useFocusEffect(
     useCallback(() => {
@@ -47,169 +54,74 @@ export default function MeusAtendimentosScreen() {
     try {
       setCarregando(true);
 
-      // ==========================================
       // USUÁRIO AUTENTICADO
-      // ==========================================
+      const usuarioSalvo = await AsyncStorage.getItem('@viva_usuario');
 
-      const {
-        data: authData,
-        error: authError,
-      } = await supabase.auth.getUser();
-
-      console.log(
-        'AUTH:',
-        authData.user
-      );
-
-      console.log(
-        'ERRO AUTH:',
-        authError
-      );
-
-      if (authError || !authData.user) {
+      if (!usuarioSalvo) {
         setAtendimentos([]);
         return;
       }
 
-      // ==========================================
-      // USUÁRIO NA TABELA USUARIOS
-      // ==========================================
+      const usuario: Usuario = JSON.parse(usuarioSalvo);
 
-      const {
-        data: usuario,
-        error: usuarioError,
-      } = await supabase
-        .from('usuarios')
-        .select('id, nome, tipo')
-        .eq(
-          'auth_id',
-          authData.user.id
-        )
-        .maybeSingle();
-
-      console.log(
-        'USUARIO:',
-        usuario
-      );
-
-      console.log(
-        'ERRO USUARIO:',
-        usuarioError
-      );
-
-      if (
-        usuarioError ||
-        !usuario ||
-        usuario.tipo !== 'familiar'
-      ) {
+      if (!usuario.id || usuario.tipo !== 'familiar') {
         setAtendimentos([]);
         return;
       }
 
-      // ==========================================
-      // BUSCAR ATENDIMENTOS
-      // ==========================================
-
-      const {
-        data: solicitacoes,
-        error: solicitacoesError,
-      } = await supabase
-        .from('solicitacoes')
-        .select(`
-          id,
-          acompanhante_id,
-          data,
-          horario,
-          local,
-          observacao,
-          status
-        `)
-        .eq(
-          'familiar_id',
-          usuario.id
-        )
-        .order('created_at', {
-          ascending: false,
-        });
-
-      console.log(
-        'ATENDIMENTOS:',
-        solicitacoes
+      // BUSCAR ATENDIMENTOS NO BACKEND
+      const resposta = await fetch(
+        `${API_URL}/solicitacoes/familiar/${usuario.id}`
       );
 
-      console.log(
-        'ERRO ATENDIMENTOS:',
-        solicitacoesError
-      );
+      if (!resposta.ok) {
+        throw new Error('Não foi possível carregar os atendimentos.');
+      }
 
-      if (solicitacoesError) {
+      const solicitacoes: Atendimento[] = await resposta.json();
+
+      if (!solicitacoes || solicitacoes.length === 0) {
         setAtendimentos([]);
         return;
       }
 
-      if (!solicitacoes) {
-        setAtendimentos([]);
-        return;
-      }
+      // BUSCAR OS ACOMPANHANTES
+      const resultado = await Promise.all(
+        solicitacoes.map(async (solicitacao) => {
+          try {
+            const respostaAcompanhante = await fetch(
+              `${API_URL}/acompanhantes/${solicitacao.acompanhanteId}`
+            );
 
-      // ==========================================
-      // BUSCAR ACOMPANHANTES
-      // ==========================================
+            if (!respostaAcompanhante.ok) {
+              return {
+                ...solicitacao,
+                acompanhante: undefined,
+              };
+            }
 
-      const idsAcompanhantes =
-        solicitacoes.map(
-          (item) => item.acompanhante_id
-        );
+            const acompanhante: Acompanhante =
+              await respostaAcompanhante.json();
 
-      if (idsAcompanhantes.length === 0) {
-        setAtendimentos([]);
-        return;
-      }
+            return {
+              ...solicitacao,
+              acompanhante,
+            };
+          } catch (error) {
+            console.log('Erro ao buscar acompanhante:', error);
 
-      const {
-        data: acompanhantes,
-        error: acompanhantesError,
-      } = await supabase
-        .from('acompanhantes')
-        .select('id, nome')
-        .in(
-          'id',
-          idsAcompanhantes
-        );
-
-      console.log(
-        'ACOMPANHANTES:',
-        acompanhantes
+            return {
+              ...solicitacao,
+              acompanhante: undefined,
+            };
+          }
+        })
       );
-
-      console.log(
-        'ERRO ACOMPANHANTES:',
-        acompanhantesError
-      );
-
-      // ==========================================
-      // JUNTAR OS DADOS
-      // ==========================================
-
-      const resultado =
-        solicitacoes.map((solicitacao) => ({
-          ...solicitacao,
-          acompanhante:
-            acompanhantes?.find(
-              (acompanhante) =>
-                acompanhante.id ===
-                solicitacao.acompanhante_id
-            ),
-        }));
 
       setAtendimentos(resultado);
 
     } catch (error) {
-      console.log(
-        'ERRO AO CARREGAR ATENDIMENTOS:',
-        error
-      );
-
+      console.log('ERRO AO CARREGAR ATENDIMENTOS:', error);
       setAtendimentos([]);
 
     } finally {
@@ -217,38 +129,32 @@ export default function MeusAtendimentosScreen() {
     }
   }
 
-  // ==========================================
   // STATUS
-  // ==========================================
+  function obterStatus(status: string) {
+    if (status === 'Pendente') {
+      return '⏳ Pendente';
+    }
 
-  
-function obterStatus(status: string) {
-  if (status === 'Pendente') {
-    return '⏳ Pendente';
+    if (status === 'Aceito') {
+      return '✅ Aceito';
+    }
+
+    if (status === 'Concluído') {
+      return '✅ Concluído';
+    }
+
+    if (status === 'Recusado') {
+      return '❌ Recusado';
+    }
+
+    if (status === 'Cancelado') {
+      return '🚫 Cancelado';
+    }
+
+    return `Status: ${status}`;
   }
 
-  if (status === 'Aceito') {
-    return '✅ Aceito';
-  }
-
-  if (status === 'Concluído') {
-    return '✅ Concluído';
-  }
-
-  if (status === 'Recusado') {
-    return '❌ Recusado';
-  }
-
-  if (status === 'Cancelado') {
-    return '🚫 Cancelado';
-  }
-
-  return `Status: ${status}`;
-}
-  // ==========================================
   // CARREGANDO
-  // ==========================================
-
   if (carregando) {
     return (
       <View style={styles.loading}>
@@ -261,24 +167,17 @@ function obterStatus(status: string) {
     );
   }
 
-  // ==========================================
   // TELA VAZIA
-  // ==========================================
-
   if (atendimentos.length === 0) {
     return (
       <View style={styles.emptyScreen}>
-
-        <TouchableOpacity
-          onPress={() => router.back()}
-        >
+        <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.back}>
             ‹ Voltar
           </Text>
         </TouchableOpacity>
 
         <View style={styles.emptyContent}>
-
           <Text style={styles.emptyTitle}>
             Nenhum atendimento
           </Text>
@@ -289,33 +188,22 @@ function obterStatus(status: string) {
 
           <TouchableOpacity
             style={styles.button}
-            onPress={() =>
-              router.push('/acompanhantes')
-            }
+            onPress={() => router.push('/acompanhantes')}
           >
             <Text style={styles.buttonText}>
               BUSCAR ACOMPANHANTE
             </Text>
           </TouchableOpacity>
-
         </View>
-
       </View>
     );
   }
 
-  // ==========================================
   // LISTA
-  // ==========================================
-
   return (
     <View style={styles.container}>
-
       <View style={styles.header}>
-
-        <TouchableOpacity
-          onPress={() => router.back()}
-        >
+        <TouchableOpacity onPress={() => router.back()}>
           <Text style={styles.back}>
             ‹ Voltar
           </Text>
@@ -328,44 +216,33 @@ function obterStatus(status: string) {
         <Text style={styles.subtitle}>
           Acompanhe suas solicitações.
         </Text>
-
       </View>
 
       <FlatList
         data={atendimentos}
-        keyExtractor={(item) =>
-          item.id.toString()
-        }
-        contentContainerStyle={
-          styles.list
-        }
+        keyExtractor={(item) => item.id.toString()}
+        contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => (
-
           <TouchableOpacity
             style={styles.card}
             onPress={() =>
               router.push({
-                pathname:
-                  '/atendimento/[id]',
+                pathname: '/atendimento/[id]',
                 params: {
                   id: item.id,
                 },
               })
             }
           >
-
             <View style={styles.cardHeader}>
-
               <Text style={styles.name}>
-                {item.acompanhante?.nome ||
-                  'Acompanhante'}
+                {item.acompanhante?.nome || 'Acompanhante'}
               </Text>
 
               <Text style={styles.status}>
                 {obterStatus(item.status)}
               </Text>
-
             </View>
 
             <Text style={styles.info}>
@@ -389,12 +266,9 @@ function obterStatus(status: string) {
             <Text style={styles.details}>
               TOCAR PARA VER DETALHES →
             </Text>
-
           </TouchableOpacity>
-
         )}
       />
-
     </View>
   );
 }

@@ -1,4 +1,6 @@
-import { supabase } from '@/supabase/supabase';
+
+import { API_URL } from '@/constants/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -18,108 +20,74 @@ export default function CadastroScreen() {
   const [carregando, setCarregando] = useState(false);
 
   async function criarConta() {
-    if (!nome || !email || !senha || !confirmarSenha) {
-      Alert.alert(
-        'Atenção',
-        'Preencha todos os campos.'
-      );
+    if (!nome.trim() || !email.trim() || !senha || !confirmarSenha) {
+      Alert.alert('Atenção', 'Preencha todos os campos.');
       return;
     }
 
     if (senha !== confirmarSenha) {
-      Alert.alert(
-        'Atenção',
-        'As senhas não são iguais.'
-      );
+      Alert.alert('Atenção', 'As senhas não são iguais.');
       return;
     }
 
-    if (senha.length < 6) {
-      Alert.alert(
-        'Atenção',
-        'A senha deve ter pelo menos 6 caracteres.'
-      );
+    if (senha.length < 8) {
+      Alert.alert('Atenção', 'A senha deve ter pelo menos 8 caracteres.');
       return;
     }
 
     try {
       setCarregando(true);
 
-      const nomeFinal = nome.trim();
-      const emailFinal = email.toLowerCase().trim();
-
-      // 1. Criar usuário no Supabase Authentication
-      const {
-        data: authData,
-        error: authError,
-      } = await supabase.auth.signUp({
-        email: emailFinal,
-        password: senha,
+      const resposta = await fetch(`${API_URL}/auth/cadastro`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          nome: nome.trim(),
+          email: email.trim().toLowerCase(),
+          senha,
+          tipo: 'familiar',
+        }),
       });
 
-      if (authError) {
+      const dados = await resposta.json();
+
+      if (!resposta.ok) {
         Alert.alert(
           'Erro no cadastro',
-          authError.message
+          dados.erro || 'Não foi possível criar sua conta.'
         );
         return;
       }
 
-      if (!authData.user) {
-        Alert.alert(
-          'Erro',
-          'Não foi possível criar o usuário.'
-        );
-        return;
-      }
+      await AsyncStorage.setItem(
+        '@viva_usuario',
+        JSON.stringify({
+          id: dados.id,
+          nome: dados.nome,
+          email: dados.email,
+          tipo: dados.tipo,
+        })
+      );
 
-      // 2. Salvar os dados do usuário na tabela usuarios
-      const { error: usuarioError } = await supabase
-        .from('usuarios')
-        .insert({
-          nome: nomeFinal,
-          email: emailFinal,
-          tipo: null,
-          auth_id: authData.user.id,
-        });
-
-      if (usuarioError) {
-        console.log(
-          'Erro ao salvar usuário:',
-          usuarioError
-        );
-
-        Alert.alert(
-          'Erro',
-          'A conta foi criada, mas não foi possível salvar os dados do perfil.'
-        );
-
-        return;
-      }
-
-      // 3. Cadastro concluído
       Alert.alert(
         'Conta criada!',
         'Agora escolha como você pretende utilizar o VIVA+.',
         [
           {
             text: 'Continuar',
-            onPress: () => {
-              router.replace('/tipo-usuario');
-            },
+            onPress: () => router.replace('/tipo-usuario'),
           },
         ]
       );
 
     } catch (error) {
-      console.log(
-        'Erro ao criar conta:',
-        error
-      );
+      console.log('Erro ao criar conta:', error);
 
       Alert.alert(
         'Erro',
-        'Não foi possível criar sua conta.'
+        'Não foi possível conectar ao servidor. Verifique se o backend está funcionando.'
       );
 
     } finally {

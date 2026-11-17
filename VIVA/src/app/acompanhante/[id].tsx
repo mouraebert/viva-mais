@@ -1,4 +1,6 @@
-import { supabase } from '@/supabase/supabase';
+
+import { API_URL } from '@/constants/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -17,9 +19,15 @@ type Acompanhante = {
   nome: string;
   experiencia: string;
   avaliacao: number | null;
-  totalAvaliacoes: number;
   servico: string;
-  valor_hora: number;
+  valorHora: number;
+};
+
+type Usuario = {
+  id: number;
+  nome: string;
+  email: string;
+  tipo: string;
 };
 
 export default function AcompanhantePerfilScreen() {
@@ -31,7 +39,6 @@ export default function AcompanhantePerfilScreen() {
   const [carregando, setCarregando] = useState(true);
   const [enviando, setEnviando] = useState(false);
 
-  // Campos da solicitação
   const [data, setData] = useState('');
   const [horario, setHorario] = useState('');
   const [local, setLocal] = useState('');
@@ -41,71 +48,103 @@ export default function AcompanhantePerfilScreen() {
     carregarAcompanhante();
   }, [id]);
 
+  // ==========================================
+  // CARREGAR ACOMPANHANTE PELO SPRING BOOT
+  // ==========================================
+
   async function carregarAcompanhante() {
     try {
-      console.log('ID DO ACOMPANHANTE:', id);
-
       if (!id || Array.isArray(id)) {
         Alert.alert('Erro', 'Acompanhante não identificado.');
         return;
       }
 
-      // Buscar os dados do acompanhante
-      const { data, error } = await supabase
-        .from('acompanhantes')
-        .select('id, nome, experiencia, avaliacao, servico, valor_hora')
-        .eq('id', Number(id))
-        .maybeSingle();
+      const resposta = await fetch(
+        `${API_URL}/acompanhantes/${id}`
+      );
 
-      console.log('ACOMPANHANTE ENCONTRADO:', data);
-      console.log('ERRO ACOMPANHANTE:', error);
-
-      if (error) {
-        Alert.alert('Erro', 'Não foi possível carregar o acompanhante.');
+      if (!resposta.ok) {
+        if (resposta.status === 404) {
+          Alert.alert('Erro', 'Acompanhante não encontrado.');
+        } else {
+          Alert.alert(
+            'Erro',
+            'Não foi possível carregar o acompanhante.'
+          );
+        }
         return;
       }
 
-      if (!data) {
-        Alert.alert('Erro', 'Acompanhante não encontrado.');
-        return;
-      }
-
-      // Buscar as avaliações reais desse acompanhante
-      const {
-        data: avaliacoesData,
-        error: avaliacoesError,
-      } = await supabase
-        .from('avaliacoes')
-        .select('nota')
-        .eq('acompanhante_id', data.id);
-
-      if (avaliacoesError) {
-        console.log('ERRO AO BUSCAR AVALIAÇÕES:', avaliacoesError);
-      }
-
-      const avaliacoes = avaliacoesData ?? [];
-      const media = avaliacoes.length > 0
-        ? avaliacoes.reduce(
-            (soma, item) => soma + Number(item.nota),
-            0
-          ) / avaliacoes.length
-        : null;
+      const dados = await resposta.json();
 
       setAcompanhante({
-        ...data,
-        avaliacao: media,
-        totalAvaliacoes: avaliacoes.length,
+        id: Number(dados.id),
+        nome: dados.nome,
+        experiencia: dados.experiencia,
+        avaliacao:
+          dados.avaliacao !== null &&
+          dados.avaliacao !== undefined
+            ? Number(dados.avaliacao)
+            : null,
+        servico: dados.servico,
+        valorHora: Number(dados.valorHora),
       });
     } catch (error) {
       console.log('ERRO AO CARREGAR ACOMPANHANTE:', error);
-      Alert.alert('Erro', 'Ocorreu um erro ao carregar o perfil.');
+
+      Alert.alert(
+        'Erro',
+        'Não foi possível conectar ao servidor.'
+      );
     } finally {
       setCarregando(false);
     }
   }
 
   // ==========================================
-  // CRIAR SOLICITAÇÃO
+  // CONVERTER DATA
+  // ==========================================
+
+  function converterData(dataDigitada: string): string | null {
+    const partes = dataDigitada.trim().split('/');
+
+    if (partes.length !== 3) {
+      return null;
+    }
+
+    const [dia, mes, ano] = partes;
+
+    if (
+      !/^\d{2}$/.test(dia) ||
+      !/^\d{2}$/.test(mes) ||
+      !/^\d{4}$/.test(ano)
+    ) {
+      return null;
+    }
+
+    const diaNumero = Number(dia);
+    const mesNumero = Number(mes);
+    const anoNumero = Number(ano);
+
+    const dataTeste = new Date(
+      anoNumero,
+      mesNumero - 1,
+      diaNumero
+    );
+
+    if (
+      dataTeste.getFullYear() !== anoNumero ||
+      dataTeste.getMonth() !== mesNumero - 1 ||
+      dataTeste.getDate() !== diaNumero
+    ) {
+      return null;
+    }
+
+    return `${ano}-${mes}-${dia}`;
+  }
+
+  // ==========================================
+  // CRIAR SOLICITAÇÃO PELO SPRING BOOT
   // ==========================================
 
   async function solicitarAtendimento() {
@@ -113,27 +152,27 @@ export default function AcompanhantePerfilScreen() {
       return;
     }
 
-    // Verificar campos
     if (!data.trim()) {
-      Alert.alert(
-        'Atenção',
-        'Informe a data do atendimento.'
-      );
+      Alert.alert('Atenção', 'Informe a data do atendimento.');
       return;
     }
 
     if (!horario.trim()) {
-      Alert.alert(
-        'Atenção',
-        'Informe o horário do atendimento.'
-      );
+      Alert.alert('Atenção', 'Informe o horário do atendimento.');
       return;
     }
 
     if (!local.trim()) {
+      Alert.alert('Atenção', 'Informe o local do atendimento.');
+      return;
+    }
+
+    const dataConvertida = converterData(data);
+
+    if (!dataConvertida) {
       Alert.alert(
         'Atenção',
-        'Informe o local do atendimento.'
+        'Digite uma data válida no formato DD/MM/AAAA.'
       );
       return;
     }
@@ -141,26 +180,12 @@ export default function AcompanhantePerfilScreen() {
     try {
       setEnviando(true);
 
-      // ==========================================
-      // PEGAR USUÁRIO AUTHENTICADO
-      // ==========================================
-
-      const {
-        data: authData,
-        error: authError,
-      } = await supabase.auth.getUser();
-
-      console.log(
-        'AUTH DA SOLICITAÇÃO:',
-        authData.user
+      // Recuperar usuário salvo no aplicativo
+      const usuarioSalvo = await AsyncStorage.getItem(
+        '@viva_usuario'
       );
 
-      console.log(
-        'ERRO AUTH DA SOLICITAÇÃO:',
-        authError
-      );
-
-      if (authError || !authData.user) {
+      if (!usuarioSalvo) {
         Alert.alert(
           'Erro',
           'Você precisa estar logado para solicitar um atendimento.'
@@ -168,39 +193,18 @@ export default function AcompanhantePerfilScreen() {
         return;
       }
 
-      // ==========================================
-      // BUSCAR USUÁRIO NA TABELA USUARIOS
-      // ==========================================
+      const usuario: Usuario = JSON.parse(usuarioSalvo);
 
-      const {
-        data: usuario,
-        error: usuarioError,
-      } = await supabase
-        .from('usuarios')
-        .select('id, nome, tipo, auth_id')
-        .eq('auth_id', authData.user.id)
-        .maybeSingle();
-
-      console.log(
-        'USUÁRIO DA SOLICITAÇÃO:',
-        usuario
-      );
-
-      console.log(
-        'ERRO USUÁRIO:',
-        usuarioError
-      );
-
-      if (usuarioError || !usuario) {
+      if (!usuario.id) {
         Alert.alert(
           'Erro',
-          'Seu usuário não foi encontrado.'
+          'Não foi possível identificar seu usuário.'
         );
         return;
       }
 
       // Verificar se é familiar
-      if (usuario.tipo !== 'familiar') {
+      if (usuario.tipo?.toLowerCase() !== 'familiar') {
         Alert.alert(
           'Erro',
           'Apenas usuários do tipo familiar podem solicitar atendimento.'
@@ -208,63 +212,41 @@ export default function AcompanhantePerfilScreen() {
         return;
       }
 
-      // ==========================================
-      // CRIAR SOLICITAÇÃO
-      // ==========================================
+      // Dados enviados ao Spring Boot
+      const novaSolicitacao = {
+        familiarId: usuario.id,
+        acompanhanteId: acompanhante.id,
+        data: dataConvertida,
+        horario: horario.trim(),
+        local: local.trim(),
+        observacao: observacao.trim(),
+      };
 
-      const partesData = data.trim().split('/');
+      console.log('NOVA SOLICITAÇÃO:', novaSolicitacao);
 
-if (partesData.length !== 3) {
-  Alert.alert(
-    'Atenção',
-    'Digite a data no formato DD/MM/AAAA.'
-  );
-  return;
-}
-
-const [dia, mes, ano] = partesData;
-
-const dataSupabase = `${ano}-${mes}-${dia}`;
-
-const novaSolicitacao = {
-  familiar_id: usuario.id,
-  acompanhante_id: acompanhante.id,
-  data: dataSupabase,
-  horario: horario.trim(),
-  local: local.trim(),
-  observacao: observacao.trim(),
-  status: 'Pendente',
-};
-
-      console.log(
-        'NOVA SOLICITAÇÃO:',
-        novaSolicitacao
+      const resposta = await fetch(
+        `${API_URL}/solicitacoes`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(novaSolicitacao),
+        }
       );
 
-      const {
-        data: solicitacaoCriada,
-        error: solicitacaoError,
-      } = await supabase
-        .from('solicitacoes')
-        .insert(novaSolicitacao)
-        .select()
-        .single();
+      const resultado = await resposta.json().catch(() => null);
 
-      console.log(
-        'SOLICITAÇÃO CRIADA:',
-        solicitacaoCriada
-      );
+      console.log('RESPOSTA DA SOLICITAÇÃO:', resultado);
 
-      console.log(
-        'ERRO SOLICITAÇÃO:',
-        solicitacaoError
-      );
+      if (!resposta.ok) {
+        const mensagem =
+          resultado?.detail ||
+          resultado?.message ||
+          resultado?.error ||
+          'Não foi possível criar a solicitação.';
 
-      if (solicitacaoError) {
-        Alert.alert(
-          'Erro',
-          'Não foi possível criar a solicitação.'
-        );
+        Alert.alert('Erro', mensagem);
         return;
       }
 
@@ -281,12 +263,10 @@ const novaSolicitacao = {
         ]
       );
 
-      // Limpar campos
       setData('');
       setHorario('');
       setLocal('');
       setObservacao('');
-
     } catch (error) {
       console.log(
         'ERRO AO SOLICITAR ATENDIMENTO:',
@@ -295,7 +275,7 @@ const novaSolicitacao = {
 
       Alert.alert(
         'Erro',
-        'Ocorreu um erro ao enviar a solicitação.'
+        'Não foi possível conectar ao servidor. Verifique sua conexão.'
       );
     } finally {
       setEnviando(false);
@@ -347,12 +327,10 @@ const novaSolicitacao = {
 
   return (
     <View style={styles.container}>
-
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-
         {/* VOLTAR */}
 
         <TouchableOpacity
@@ -381,14 +359,13 @@ const novaSolicitacao = {
 
         <Text style={styles.rating}>
           {acompanhante.avaliacao !== null
-            ? `⭐ ${acompanhante.avaliacao.toFixed(1)} · ${acompanhante.totalAvaliacoes} ${acompanhante.totalAvaliacoes === 1 ? 'avaliação' : 'avaliações'}`
+            ? `⭐ ${acompanhante.avaliacao.toFixed(1)}`
             : '☆ Sem avaliações'}
         </Text>
 
         {/* EXPERIÊNCIA */}
 
         <View style={styles.card}>
-
           <Text style={styles.label}>
             Experiência
           </Text>
@@ -396,13 +373,11 @@ const novaSolicitacao = {
           <Text style={styles.value}>
             {acompanhante.experiencia}
           </Text>
-
         </View>
 
         {/* SERVIÇO */}
 
         <View style={styles.card}>
-
           <Text style={styles.label}>
             Serviço oferecido
           </Text>
@@ -410,26 +385,21 @@ const novaSolicitacao = {
           <Text style={styles.value}>
             {acompanhante.servico}
           </Text>
-
         </View>
 
         {/* VALOR */}
 
         <View style={styles.card}>
-
           <Text style={styles.label}>
             Valor por hora
           </Text>
 
           <Text style={styles.price}>
-            R$ {acompanhante.valor_hora}/h
+            R$ {acompanhante.valorHora.toFixed(2)}/h
           </Text>
-
         </View>
 
-        {/* ================================== */}
         {/* FORMULÁRIO */}
-        {/* ================================== */}
 
         <Text style={styles.formTitle}>
           Solicitar atendimento
@@ -506,7 +476,6 @@ const novaSolicitacao = {
           onPress={solicitarAtendimento}
           disabled={enviando}
         >
-
           {enviando ? (
             <ActivityIndicator color="#FFFFFF" />
           ) : (
@@ -514,11 +483,8 @@ const novaSolicitacao = {
               ENVIAR SOLICITAÇÃO
             </Text>
           )}
-
         </TouchableOpacity>
-
       </ScrollView>
-
     </View>
   );
 }

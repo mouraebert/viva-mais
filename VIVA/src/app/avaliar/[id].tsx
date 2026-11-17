@@ -1,16 +1,37 @@
-import { supabase } from '@/supabase/supabase';
+
+import { API_URL } from '@/constants/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
+
+type UsuarioLogado = {
+  id: number;
+  nome: string;
+  email: string;
+  tipo: string;
+};
+
+type Solicitacao = {
+  id: number;
+  familiarId: number;
+  acompanhanteId: number;
+  status: string;
+};
+
+type Acompanhante = {
+  id: number;
+  nome: string;
+};
 
 export default function AvaliarAtendimento() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -18,7 +39,8 @@ export default function AvaliarAtendimento() {
 
   const [carregando, setCarregando] = useState(true);
   const [enviando, setEnviando] = useState(false);
-  const [solicitacao, setSolicitacao] = useState<any>(null);
+  const [solicitacao, setSolicitacao] = useState<Solicitacao | null>(null);
+  const [acompanhante, setAcompanhante] = useState<Acompanhante | null>(null);
   const [familiarId, setFamiliarId] = useState<number | null>(null);
   const [nota, setNota] = useState(0);
   const [comentario, setComentario] = useState('');
@@ -31,25 +53,17 @@ export default function AvaliarAtendimento() {
     try {
       setCarregando(true);
 
-      const {
-        data: { user },
-        error: erroAuth,
-      } = await supabase.auth.getUser();
+      const usuarioSalvo = await AsyncStorage.getItem('@viva_usuario');
 
-      if (erroAuth || !user) {
+      if (!usuarioSalvo) {
         Alert.alert('Atenção', 'Faça login para avaliar o acompanhante.');
         router.replace('/login');
         return;
       }
 
-      // Identifica o familiar que está conectado
-      const { data: usuario, error: erroUsuario } = await supabase
-        .from('usuarios')
-        .select('id, tipo')
-        .eq('auth_id', user.id)
-        .single();
+      const usuario: UsuarioLogado = JSON.parse(usuarioSalvo);
 
-      if (erroUsuario || !usuario || usuario.tipo !== 'familiar') {
+      if (!usuario.id || usuario.tipo !== 'familiar') {
         Alert.alert(
           'Acesso negado',
           'Somente familiares podem avaliar um acompanhante.',
@@ -58,28 +72,38 @@ export default function AvaliarAtendimento() {
         return;
       }
 
-      setFamiliarId(usuario.id);
+      setFamiliarId(Number(usuario.id));
 
-      // Busca a solicitação pertencente ao familiar
-      const { data: atendimento, error: erroAtendimento } = await supabase
-        .from('solicitacoes')
-        .select(`
-          id,
-          familiar_id,
-          acompanhante_id,
-          status,
-          acompanhantes (
-            nome
-          )
-        `)
-        .eq('id', Number(id))
-        .eq('familiar_id', usuario.id)
-        .single();
+      const numeroSolicitacao = Number(id);
 
-      if (erroAtendimento || !atendimento) {
+      if (!numeroSolicitacao || !Number.isFinite(numeroSolicitacao)) {
+        Alert.alert('Erro', 'Identificação do atendimento inválida.');
+        router.back();
+        return;
+      }
+
+      // Busca o atendimento no backend
+      const respostaAtendimento = await fetch(
+        `${API_URL}/solicitacoes/${numeroSolicitacao}`,
+      );
+
+      if (!respostaAtendimento.ok) {
         Alert.alert(
           'Erro',
           'Não foi possível encontrar esse atendimento.',
+        );
+        router.back();
+        return;
+      }
+
+      const atendimento: Solicitacao =
+        await respostaAtendimento.json();
+
+      // Confere se o atendimento pertence ao familiar conectado
+      if (Number(atendimento.familiarId) !== Number(usuario.id)) {
+        Alert.alert(
+          'Acesso negado',
+          'Este atendimento não pertence à sua conta.',
         );
         router.back();
         return;
@@ -94,33 +118,25 @@ export default function AvaliarAtendimento() {
         return;
       }
 
-      // Impede uma segunda avaliação do mesmo atendimento
-      const { data: avaliacaoExistente, error: erroAvaliacao } =
-        await supabase
-          .from('avaliacoes')
-          .select('id')
-          .eq('solicitacao_id', atendimento.id)
-          .maybeSingle();
+      // Busca os dados do acompanhante
+      const respostaAcompanhante = await fetch(
+        `${API_URL}/acompanhantes/${atendimento.acompanhanteId}`,
+      );
 
-      if (erroAvaliacao) {
-        throw erroAvaliacao;
+      if (!respostaAcompanhante.ok) {
+        throw new Error('Não foi possível carregar o acompanhante.');
       }
 
-      if (avaliacaoExistente) {
-        Alert.alert(
-          'Avaliação já realizada',
-          'Você já avaliou este atendimento.',
-        );
-        router.back();
-        return;
-      }
+      const dadosAcompanhante: Acompanhante =
+        await respostaAcompanhante.json();
 
       setSolicitacao(atendimento);
+      setAcompanhante(dadosAcompanhante);
     } catch (erro) {
       console.error('Erro ao carregar avaliação:', erro);
       Alert.alert(
         'Erro',
-        'Não foi possível carregar os dados. Tente novamente.',
+        'Não foi possível carregar os dados. Verifique sua conexão e tente novamente.',
       );
     } finally {
       setCarregando(false);
@@ -140,25 +156,37 @@ export default function AvaliarAtendimento() {
     try {
       setEnviando(true);
 
-      const { error } = await supabase.from('avaliacoes').insert({
-        solicitacao_id: solicitacao.id,
-        familiar_id: familiarId,
-        acompanhante_id: solicitacao.acompanhante_id,
-        nota,
-        comentario: comentario.trim() || null,
+      const resposta = await fetch(`${API_URL}/avaliacoes`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          solicitacaoId: solicitacao.id,
+          familiarId: familiarId,
+          nota: nota,
+          comentario: comentario.trim() || null,
+        }),
       });
 
-      if (error) {
-        if (error.code === '23505') {
-          Alert.alert(
-            'Avaliação já realizada',
-            'Este atendimento já possui uma avaliação.',
-          );
-          router.back();
-          return;
-        }
+      if (resposta.status === 409) {
+        Alert.alert(
+          'Avaliação já realizada',
+          'Este atendimento já possui uma avaliação.',
+          [
+            {
+              text: 'OK',
+              onPress: () => router.back(),
+            },
+          ],
+        );
+        return;
+      }
 
-        throw error;
+      if (!resposta.ok) {
+        const erroServidor = await resposta.text();
+        console.error('Erro retornado pelo backend:', erroServidor);
+        throw new Error('Não foi possível enviar a avaliação.');
       }
 
       Alert.alert(
@@ -206,10 +234,6 @@ export default function AvaliarAtendimento() {
       </View>
     );
   }
-
-  const acompanhante = Array.isArray(solicitacao.acompanhantes)
-    ? solicitacao.acompanhantes[0]
-    : solicitacao.acompanhantes;
 
   return (
     <ScrollView
@@ -468,4 +492,3 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
 });
-

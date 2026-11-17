@@ -1,4 +1,5 @@
-import { supabase } from '@/supabase/supabase';
+
+import { API_URL } from '@/constants/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -12,15 +13,23 @@ import {
   View,
 } from 'react-native';
 
+type UsuarioLogado = {
+  id: number;
+  nome: string;
+  email: string;
+  tipo: string;
+};
+
 type Solicitacao = {
   id: number;
-  familiar_id: number;
-  acompanhante_id: number;
+  familiarId: number;
+  acompanhanteId: number;
   data: string;
   horario: string;
   local: string;
   observacao: string | null;
   status: string;
+  familiarNome?: string;
 };
 
 type SolicitacaoComFamiliar = Solicitacao & {
@@ -31,8 +40,7 @@ export default function HomeAcompanhanteScreen() {
   const [solicitacoes, setSolicitacoes] =
     useState<SolicitacaoComFamiliar[]>([]);
 
-  const [carregando, setCarregando] =
-    useState(true);
+  const [carregando, setCarregando] = useState(true);
 
   // ==========================================
   // CARREGAR SOLICITAÇÕES
@@ -48,207 +56,60 @@ export default function HomeAcompanhanteScreen() {
     try {
       setCarregando(true);
 
-      // ==========================================
-      // USUÁRIO AUTENTICADO
-      // ==========================================
-
-      const {
-        data: authData,
-        error: authError,
-      } = await supabase.auth.getUser();
-
-      console.log(
-        'AUTH ACOMPANHANTE:',
-        authData.user
+      const usuarioSalvo = await AsyncStorage.getItem(
+        '@viva_usuario'
       );
 
-      console.log(
-        'ERRO AUTH:',
-        authError
-      );
-
-      if (authError || !authData.user) {
+      if (!usuarioSalvo) {
         setSolicitacoes([]);
+        router.replace('/');
         return;
       }
 
-      // ==========================================
-      // USUÁRIO NA TABELA usuarios
-      // ==========================================
-
-      const {
-        data: usuario,
-        error: usuarioError,
-      } = await supabase
-        .from('usuarios')
-        .select('id, nome, tipo, auth_id')
-        .eq('auth_id', authData.user.id)
-        .maybeSingle();
-
-      console.log(
-        'USUARIO ACOMPANHANTE:',
-        usuario
-      );
-
-      console.log(
-        'ERRO USUARIO:',
-        usuarioError
-      );
+      const usuario: UsuarioLogado = JSON.parse(usuarioSalvo);
 
       if (
-        usuarioError ||
-        !usuario ||
-        usuario.tipo !== 'acompanhante'
+        !usuario.id ||
+        usuario.tipo?.toLowerCase() !== 'acompanhante'
       ) {
         setSolicitacoes([]);
-        return;
-      }
-
-      // ==========================================
-      // ENCONTRAR O ACOMPANHANTE
-      // ==========================================
-
-      const {
-        data: acompanhante,
-        error: acompanhanteError,
-      } = await supabase
-        .from('acompanhantes')
-        .select('id, nome')
-        .eq('usuario_id', usuario.id)
-        .maybeSingle();
-
-      console.log(
-        'ACOMPANHANTE LOGADO:',
-        acompanhante
-      );
-
-      console.log(
-        'ERRO ACOMPANHANTE:',
-        acompanhanteError
-      );
-
-      if (
-        acompanhanteError ||
-        !acompanhante
-      ) {
-        setSolicitacoes([]);
-        return;
-      }
-
-      // ==========================================
-      // BUSCAR TODAS AS SOLICITAÇÕES
-      // ==========================================
-
-      const {
-        data: solicitacoesEncontradas,
-        error: solicitacoesError,
-      } = await supabase
-        .from('solicitacoes')
-        .select(`
-          id,
-          familiar_id,
-          acompanhante_id,
-          data,
-          horario,
-          local,
-          observacao,
-          status
-        `)
-        .eq(
-          'acompanhante_id',
-          acompanhante.id
-        )
-        .order('created_at', {
-          ascending: false,
-        });
-
-      console.log(
-        'SOLICITAÇÕES DO ACOMPANHANTE:',
-        solicitacoesEncontradas
-      );
-
-      console.log(
-        'ERRO SOLICITAÇÕES:',
-        solicitacoesError
-      );
-
-      if (solicitacoesError) {
-        setSolicitacoes([]);
-        return;
-      }
-
-      if (
-        !solicitacoesEncontradas ||
-        solicitacoesEncontradas.length === 0
-      ) {
-        setSolicitacoes([]);
-        return;
-      }
-
-      // ==========================================
-      // PEGAR IDs DOS FAMILIARES
-      // ==========================================
-
-      const idsFamiliares =
-        solicitacoesEncontradas.map(
-          (item) => item.familiar_id
+        Alert.alert(
+          'Acesso inválido',
+          'Esta área é exclusiva para acompanhantes.'
         );
+        router.replace('/');
+        return;
+      }
 
-      // ==========================================
-      // BUSCAR NOMES DOS FAMILIARES
-      // ==========================================
-
-      const {
-        data: familiares,
-        error: familiaresError,
-      } = await supabase
-        .from('usuarios')
-        .select('id, nome')
-        .in('id', idsFamiliares);
-
-      console.log(
-        'FAMILIARES:',
-        familiares
+      const resposta = await fetch(
+        `${API_URL}/solicitacoes/acompanhante/${usuario.id}`
       );
 
-      console.log(
-        'ERRO FAMILIARES:',
-        familiaresError
-      );
-
-      // ==========================================
-      // MONTAR LISTA FINAL
-      // ==========================================
-
-      const resultado =
-        solicitacoesEncontradas.map(
-          (solicitacao) => {
-            const familiar =
-              familiares?.find(
-                (item) =>
-                  item.id ===
-                  solicitacao.familiar_id
-              );
-
-            return {
-              ...solicitacao,
-              familiarNome:
-                familiar?.nome ||
-                'Familiar',
-            };
-          }
+      if (!resposta.ok) {
+        throw new Error(
+          `Erro ao buscar solicitações: ${resposta.status}`
         );
+      }
+
+      const dados: Solicitacao[] = await resposta.json();
+
+      const resultado: SolicitacaoComFamiliar[] = dados.map(
+        (item) => ({
+          ...item,
+          familiarNome: item.familiarNome || 'Familiar',
+        })
+      );
 
       setSolicitacoes(resultado);
-
     } catch (error) {
-      console.log(
-        'ERRO AO CARREGAR SOLICITAÇÕES:',
-        error
-      );
+      console.log('ERRO AO CARREGAR SOLICITAÇÕES:', error);
 
       setSolicitacoes([]);
 
+      Alert.alert(
+        'Erro',
+        'Não foi possível carregar as solicitações.'
+      );
     } finally {
       setCarregando(false);
     }
@@ -272,30 +133,15 @@ export default function HomeAcompanhanteScreen() {
   // STATUS
   // ==========================================
 
- 
-function obterStatus(status: string) {
-  if (status === 'Aceito') {
-    return '✅ Aceito';
-  }
+  function obterStatus(status: string) {
+    if (status === 'Aceito') return '✅ Aceito';
+    if (status === 'Concluído') return '✅ Concluído';
+    if (status === 'Recusado') return '❌ Recusado';
+    if (status === 'Cancelado') return '🚫 Cancelado';
+    if (status === 'Pendente') return '⏳ Pendente';
 
-  if (status === 'Concluído') {
-    return '✅ Concluído';
+    return `Status: ${status}`;
   }
-
-  if (status === 'Recusado') {
-    return '❌ Recusado';
-  }
-
-  if (status === 'Cancelado') {
-    return '🚫 Cancelado';
-  }
-
-  if (status === 'Pendente') {
-    return '⏳ Pendente';
-  }
-
-  return `Status: ${status}`;
-}
 
   // ==========================================
   // LIMPAR HISTÓRICO
@@ -304,7 +150,7 @@ function obterStatus(status: string) {
   function limparHistorico() {
     Alert.alert(
       'Limpar histórico?',
-      'Serão excluídos todos os atendimentos Aceitos, Recusados e Cancelados. Solicitações pendentes não serão excluídas.',
+      'Serão excluídos os atendimentos Aceitos, Recusados e Cancelados. Solicitações pendentes e concluídas não serão excluídas.',
       [
         {
           text: 'Cancelar',
@@ -321,142 +167,53 @@ function obterStatus(status: string) {
 
   async function excluirHistorico() {
     try {
-      const {
-        data: authData,
-        error: authError,
-      } = await supabase.auth.getUser();
+      const usuarioSalvo = await AsyncStorage.getItem(
+        '@viva_usuario'
+      );
 
-      if (
-        authError ||
-        !authData.user
-      ) {
-        Alert.alert(
-          'Erro',
-          'Usuário não autenticado.'
-        );
-
+      if (!usuarioSalvo) {
+        Alert.alert('Erro', 'Usuário não encontrado.');
+        router.replace('/');
         return;
       }
 
-      // ==========================================
-      // ENCONTRAR USUÁRIO
-      // ==========================================
+      const usuario: UsuarioLogado = JSON.parse(usuarioSalvo);
 
-      const {
-        data: usuario,
-        error: usuarioError,
-      } = await supabase
-        .from('usuarios')
-        .select('id, tipo')
-        .eq(
-          'auth_id',
-          authData.user.id
-        )
-        .maybeSingle();
-
-      if (
-        usuarioError ||
-        !usuario
-      ) {
-        Alert.alert(
-          'Erro',
-          'Usuário não encontrado.'
-        );
-
-        return;
-      }
-
-      if (
-        usuario.tipo !== 'acompanhante'
-      ) {
+      if (usuario.tipo?.toLowerCase() !== 'acompanhante') {
         Alert.alert(
           'Erro',
           'Somente acompanhantes podem limpar este histórico.'
         );
-
         return;
       }
 
-      // ==========================================
-      // ENCONTRAR ACOMPANHANTE
-      // ==========================================
-
-      const {
-        data: acompanhante,
-        error: acompanhanteError,
-      } = await supabase
-        .from('acompanhantes')
-        .select('id')
-        .eq(
-          'usuario_id',
-          usuario.id
-        )
-        .maybeSingle();
-
-      if (
-        acompanhanteError ||
-        !acompanhante
-      ) {
-        Alert.alert(
-          'Erro',
-          'Perfil de acompanhante não encontrado.'
-        );
-
-        return;
-      }
-
-      // ==========================================
-      // EXCLUIR APENAS HISTÓRICO
-      // ==========================================
-
-      const {
-        error: deleteError,
-      } = await supabase
-        .from('solicitacoes')
-        .delete()
-        .eq(
-          'acompanhante_id',
-          acompanhante.id
-        )
-        .in(
-          'status',
-          [
-            'Aceito',
-            'Recusado',
-            'Cancelado',
-          ]
-        );
-
-      console.log(
-        'ERRO AO LIMPAR HISTÓRICO:',
-        deleteError
+      const resposta = await fetch(
+        `${API_URL}/solicitacoes/acompanhante/${usuario.id}/historico`,
+        {
+          method: 'DELETE',
+        }
       );
 
-      if (deleteError) {
-        Alert.alert(
-          'Erro',
-          'Não foi possível limpar o histórico.'
+      if (!resposta.ok) {
+        throw new Error(
+          `Erro ao limpar histórico: ${resposta.status}`
         );
-
-        return;
       }
+
+      const resultado = await resposta.json();
 
       Alert.alert(
         'Histórico limpo!',
-        'Os atendimentos finalizados foram removidos.'
+        `${resultado.quantidadeExcluida ?? 0} atendimento(s) removido(s).`
       );
 
       await carregarSolicitacoes();
-
     } catch (error) {
-      console.log(
-        'ERRO AO LIMPAR HISTÓRICO:',
-        error
-      );
+      console.log('ERRO AO LIMPAR HISTÓRICO:', error);
 
       Alert.alert(
         'Erro',
-        'Ocorreu um erro ao limpar o histórico.'
+        'Não foi possível limpar o histórico.'
       );
     }
   }
@@ -467,42 +224,14 @@ function obterStatus(status: string) {
 
   async function sairDaConta() {
     try {
-      const { error } =
-        await supabase.auth.signOut();
+      await AsyncStorage.removeItem('@viva_usuario');
+      await AsyncStorage.removeItem('@viva_usuario_logado');
 
-      if (error) {
-        console.log(
-          'Erro ao sair do Supabase:',
-          error
-        );
-
-        Alert.alert(
-          'Erro',
-          'Não foi possível sair da conta.'
-        );
-
-        return;
-      }
-
-      await AsyncStorage.removeItem(
-        '@viva_usuario'
-      );
-
-      await AsyncStorage.removeItem(
-        '@viva_usuario_logado'
-      );
-
-      console.log(
-        'LOGOUT REALIZADO COM SUCESSO'
-      );
+      console.log('LOGOUT REALIZADO COM SUCESSO');
 
       router.replace('/');
-
     } catch (error) {
-      console.log(
-        'Erro ao sair da conta:',
-        error
-      );
+      console.log('ERRO AO SAIR DA CONTA:', error);
 
       Alert.alert(
         'Erro',
@@ -534,14 +263,9 @@ function obterStatus(status: string) {
   return (
     <View style={styles.container}>
       <ScrollView
-        contentContainerStyle={
-          styles.content
-        }
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-
-        {/* TÍTULO */}
-
         <Text style={styles.title}>
           VIVA+
         </Text>
@@ -550,23 +274,13 @@ function obterStatus(status: string) {
           Área do Acompanhante
         </Text>
 
-        {/* ================================== */}
-        {/* SOLICITAÇÕES */}
-        {/* ================================== */}
-
         <Text style={styles.sectionTitle}>
           Solicitações recebidas
         </Text>
 
         {solicitacoes.length > 0 ? (
-
           solicitacoes.map((item) => (
-
-            <View
-              key={item.id}
-              style={styles.card}
-            >
-
+            <View key={item.id} style={styles.card}>
               <Text style={styles.cardTitle}>
                 {item.familiarNome}
               </Text>
@@ -595,22 +309,13 @@ function obterStatus(status: string) {
                 </Text>
               </View>
 
-              {/* ================================== */}
-              {/* MAPA DO ATENDIMENTO */}
-              {/* ================================== */}
-
               {item.status === 'Aceito' && (
-
                 <View style={styles.mapContainer}>
-
                   <Text style={styles.mapTitle}>
                     📍 Local do atendimento
                   </Text>
 
                   <View style={styles.map}>
-
-                    {/* RUAS HORIZONTAIS */}
-
                     <View
                       style={[
                         styles.mapRoad,
@@ -624,8 +329,6 @@ function obterStatus(status: string) {
                         styles.mapRoadHorizontal2,
                       ]}
                     />
-
-                    {/* RUAS VERTICAIS */}
 
                     <View
                       style={[
@@ -641,8 +344,6 @@ function obterStatus(status: string) {
                       ]}
                     />
 
-                    {/* RUAS DIAGONAIS */}
-
                     <View
                       style={[
                         styles.mapRoad,
@@ -657,14 +358,11 @@ function obterStatus(status: string) {
                       ]}
                     />
 
-                    {/* MARCADOR */}
-
                     <View style={styles.mapPin}>
                       <Text style={styles.mapPinText}>
                         📍
                       </Text>
                     </View>
-
                   </View>
 
                   <Text style={styles.mapLocation}>
@@ -674,21 +372,14 @@ function obterStatus(status: string) {
                   <Text style={styles.mapInfo}>
                     Localização do cliente
                   </Text>
-
                 </View>
-
               )}
-
-              {/* ================================== */}
-              {/* VER DETALHES */}
-              {/* ================================== */}
 
               <TouchableOpacity
                 style={styles.button}
                 onPress={() =>
                   router.push({
-                    pathname:
-                      '/solicitacao/[id]',
+                    pathname: '/solicitacao/[id]',
                     params: {
                       id: String(item.id),
                     },
@@ -699,15 +390,10 @@ function obterStatus(status: string) {
                   VER SOLICITAÇÃO
                 </Text>
               </TouchableOpacity>
-
             </View>
-
           ))
-
         ) : (
-
           <View style={styles.emptyCard}>
-
             <Text style={styles.emptyTitle}>
               Nenhuma solicitação
             </Text>
@@ -716,14 +402,8 @@ function obterStatus(status: string) {
               Você ainda não recebeu nenhuma
               solicitação de atendimento.
             </Text>
-
           </View>
-
         )}
-
-        {/* ================================== */}
-        {/* LIMPAR HISTÓRICO */}
-        {/* ================================== */}
 
         {solicitacoes.some(
           (item) =>
@@ -731,7 +411,6 @@ function obterStatus(status: string) {
             item.status === 'Recusado' ||
             item.status === 'Cancelado'
         ) && (
-
           <TouchableOpacity
             style={styles.clearButton}
             onPress={limparHistorico}
@@ -740,29 +419,18 @@ function obterStatus(status: string) {
               LIMPAR HISTÓRICO
             </Text>
           </TouchableOpacity>
-
         )}
-
-        {/* ================================== */}
-        {/* MEU PERFIL */}
-        {/* ================================== */}
 
         <TouchableOpacity
           style={styles.button}
           onPress={() =>
-            router.push(
-              '/perfil-acompanhante'
-            )
+            router.push('/perfil-acompanhante')
           }
         >
           <Text style={styles.buttonText}>
             MEU PERFIL
           </Text>
         </TouchableOpacity>
-
-        {/* ================================== */}
-        {/* SAIR */}
-        {/* ================================== */}
 
         <TouchableOpacity
           style={styles.logoutButton}
@@ -772,14 +440,12 @@ function obterStatus(status: string) {
             SAIR DA CONTA
           </Text>
         </TouchableOpacity>
-
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
@@ -846,10 +512,6 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 
-  // ==========================================
-  // MAPA
-  // ==========================================
-
   mapContainer: {
     marginTop: 15,
     borderWidth: 1,
@@ -911,11 +573,7 @@ const styles = StyleSheet.create({
     height: 14,
     top: 80,
     left: -30,
-    transform: [
-      {
-        rotate: '25deg',
-      },
-    ],
+    transform: [{ rotate: '25deg' }],
   },
 
   mapRoadDiagonal2: {
@@ -923,11 +581,7 @@ const styles = StyleSheet.create({
     height: 12,
     top: 105,
     right: -50,
-    transform: [
-      {
-        rotate: '-20deg',
-      },
-    ],
+    transform: [{ rotate: '-20deg' }],
   },
 
   mapPin: {
@@ -935,12 +589,8 @@ const styles = StyleSheet.create({
     left: '50%',
     top: '50%',
     transform: [
-      {
-        translateX: -18,
-      },
-      {
-        translateY: -18,
-      },
+      { translateX: -18 },
+      { translateY: -18 },
     ],
   },
 
@@ -960,10 +610,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  // ==========================================
-  // BOTÃO
-  // ==========================================
-
   button: {
     height: 52,
     backgroundColor: '#000000',
@@ -978,10 +624,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: 'bold',
   },
-
-  // ==========================================
-  // LIMPAR HISTÓRICO
-  // ==========================================
 
   clearButton: {
     height: 52,
@@ -999,10 +641,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: 'bold',
   },
-
-  // ==========================================
-  // SEM SOLICITAÇÕES
-  // ==========================================
 
   emptyCard: {
     borderWidth: 1,
@@ -1026,10 +664,6 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
 
-  // ==========================================
-  // LOGOUT
-  // ==========================================
-
   logoutButton: {
     height: 52,
     borderRadius: 10,
@@ -1046,10 +680,6 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 
-  // ==========================================
-  // LOADING
-  // ==========================================
-
   loading: {
     flex: 1,
     justifyContent: 'center',
@@ -1061,5 +691,4 @@ const styles = StyleSheet.create({
     marginTop: 12,
     fontSize: 16,
   },
-
 });

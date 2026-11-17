@@ -1,4 +1,5 @@
-import { supabase } from '@/supabase/supabase';
+
+import { API_URL } from '@/constants/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -11,10 +12,17 @@ import {
   View,
 } from 'react-native';
 
+type Usuario = {
+  id: number;
+  nome: string;
+  email: string;
+  tipo: string | null;
+};
+
 type Solicitacao = {
   id: number;
-  familiar_id: number;
-  acompanhante_id: number;
+  familiarId: number;
+  acompanhanteId: number;
   data: string;
   horario: string;
   local: string;
@@ -47,138 +55,72 @@ export default function HomeFamiliarScreen() {
     try {
       setCarregando(true);
 
-      const {
-        data: authData,
-        error: authError,
-      } = await supabase.auth.getUser();
-
-      console.log(
-        'AUTH FAMILIAR:',
-        authData.user
+      const usuarioSalvo = await AsyncStorage.getItem(
+        '@viva_usuario'
       );
 
-      console.log(
-        'ERRO AUTH:',
-        authError
-      );
-
-      if (authError || !authData.user) {
+      if (!usuarioSalvo) {
         setSolicitacao(null);
         setAcompanhante(null);
         return;
       }
 
-      const {
-        data: usuario,
-        error: usuarioError,
-      } = await supabase
-        .from('usuarios')
-        .select('id, nome, tipo, auth_id')
-        .eq('auth_id', authData.user.id)
-        .maybeSingle();
+      const usuario: Usuario = JSON.parse(usuarioSalvo);
 
-      console.log(
-        'USUARIO FAMILIAR:',
-        usuario
-      );
+      console.log('USUARIO FAMILIAR:', usuario);
 
-      console.log(
-        'ERRO USUARIO:',
-        usuarioError
-      );
-
-      if (usuarioError || !usuario) {
+      if (!usuario.id || usuario.tipo !== 'familiar') {
         setSolicitacao(null);
         setAcompanhante(null);
         return;
       }
 
-      if (usuario.tipo !== 'familiar') {
-        setSolicitacao(null);
-        setAcompanhante(null);
-        return;
+      const resposta = await fetch(
+        `${API_URL}/solicitacoes/familiar/${usuario.id}`
+      );
+
+      if (!resposta.ok) {
+        throw new Error(
+          `Erro ao buscar solicitações: ${resposta.status}`
+        );
       }
 
-      const {
-        data: solicitacaoEncontrada,
-        error: solicitacaoError,
-      } = await supabase
-        .from('solicitacoes')
-        .select(`
-          id,
-          familiar_id,
-          acompanhante_id,
-          data,
-          horario,
-          local,
-          observacao,
-          status
-        `)
-        .eq('familiar_id', usuario.id)
-        .order('created_at', {
-          ascending: false,
-        })
-        .limit(1)
-        .maybeSingle();
+      const solicitacoes: Solicitacao[] =
+        await resposta.json();
 
       console.log(
-        'SOLICITAÇÃO DO FAMILIAR:',
-        solicitacaoEncontrada
+        'SOLICITAÇÕES DO FAMILIAR:',
+        solicitacoes
       );
 
-      console.log(
-        'ERRO SOLICITAÇÃO:',
-        solicitacaoError
-      );
-
-      if (solicitacaoError) {
+      if (!solicitacoes || solicitacoes.length === 0) {
         setSolicitacao(null);
         setAcompanhante(null);
         return;
       }
 
-      if (!solicitacaoEncontrada) {
-        setSolicitacao(null);
+      const solicitacaoEncontrada = solicitacoes[0];
+
+      setSolicitacao(solicitacaoEncontrada);
+
+      const respostaAcompanhante = await fetch(
+        `${API_URL}/acompanhantes/${solicitacaoEncontrada.acompanhanteId}`
+      );
+
+      if (!respostaAcompanhante.ok) {
         setAcompanhante(null);
         return;
       }
 
-      setSolicitacao(
-        solicitacaoEncontrada
-      );
-
-      const {
-        data: acompanhanteEncontrado,
-        error: acompanhanteError,
-      } = await supabase
-        .from('acompanhantes')
-        .select('id, nome')
-        .eq(
-          'id',
-          solicitacaoEncontrada.acompanhante_id
-        )
-        .maybeSingle();
+      const acompanhanteEncontrado: Acompanhante =
+        await respostaAcompanhante.json();
 
       console.log(
         'ACOMPANHANTE DA SOLICITAÇÃO:',
         acompanhanteEncontrado
       );
 
-      console.log(
-        'ERRO ACOMPANHANTE:',
-        acompanhanteError
-      );
-
-      if (
-        !acompanhanteError &&
-        acompanhanteEncontrado
-      ) {
-        setAcompanhante(
-          acompanhanteEncontrado
-        );
-      } else {
-        setAcompanhante(null);
-      }
+      setAcompanhante(acompanhanteEncontrado);
 
     } catch (error) {
       console.log(
@@ -194,13 +136,9 @@ export default function HomeFamiliarScreen() {
     }
   }
 
-  // ==========================================
   // ABRIR SERVIÇO
-  // ==========================================
 
-  function abrirServico(
-    servico: string
-  ) {
+  function abrirServico(servico: string) {
     router.push({
       pathname: '/acompanhantes',
       params: {
@@ -209,100 +147,69 @@ export default function HomeFamiliarScreen() {
     });
   }
 
-  // ==========================================
   // STATUS
-  // ==========================================
 
-  
-function obterStatus() {
-  if (solicitacao?.status === 'Concluído') {
-    return '✅ Atendimento concluído';
+  function obterStatus() {
+    if (solicitacao?.status === 'Concluído') {
+      return '✅ Atendimento concluído';
+    }
+
+    if (solicitacao?.status === 'Aceito') {
+      return '✅ Atendimento confirmado';
+    }
+
+    if (solicitacao?.status === 'Recusado') {
+      return '❌ Solicitação recusada';
+    }
+
+    if (solicitacao?.status === 'Cancelado') {
+      return '🚫 Atendimento cancelado';
+    }
+
+    if (solicitacao?.status === 'Pendente') {
+      return '⏳ Aguardando resposta do acompanhante';
+    }
+
+    return 'Status indisponível';
   }
 
-  if (solicitacao?.status === 'Aceito') {
-    return '✅ Atendimento confirmado';
+  function obterDescricaoStatus() {
+    if (solicitacao?.status === 'Concluído') {
+      return 'O atendimento foi finalizado. Obrigado por utilizar o VIVA+!';
+    }
+
+    if (solicitacao?.status === 'Aceito') {
+      return 'O acompanhante aceitou sua solicitação.';
+    }
+
+    if (solicitacao?.status === 'Recusado') {
+      return 'O acompanhante recusou esta solicitação. Você pode procurar outro acompanhante.';
+    }
+
+    if (solicitacao?.status === 'Cancelado') {
+      return 'Este atendimento foi cancelado.';
+    }
+
+    if (solicitacao?.status === 'Pendente') {
+      return 'Sua solicitação foi enviada e está aguardando uma resposta.';
+    }
+
+    return 'Não foi possível identificar o status deste atendimento.';
   }
 
-  if (solicitacao?.status === 'Recusado') {
-    return '❌ Solicitação recusada';
-  }
-
-  if (solicitacao?.status === 'Cancelado') {
-    return '🚫 Atendimento cancelado';
-  }
-
-  if (solicitacao?.status === 'Pendente') {
-    return '⏳ Aguardando resposta do acompanhante';
-  }
-
-  return 'Status indisponível';
-}
-
-function obterDescricaoStatus() {
-  if (solicitacao?.status === 'Concluído') {
-    return 'O atendimento foi finalizado. Obrigado por utilizar o VIVA+!';
-  }
-
-  if (solicitacao?.status === 'Aceito') {
-    return 'O acompanhante aceitou sua solicitação.';
-  }
-
-  if (solicitacao?.status === 'Recusado') {
-    return 'O acompanhante recusou esta solicitação. Você pode procurar outro acompanhante.';
-  }
-
-  if (solicitacao?.status === 'Cancelado') {
-    return 'Este atendimento foi cancelado.';
-  }
-
-  if (solicitacao?.status === 'Pendente') {
-    return 'Sua solicitação foi enviada e está aguardando uma resposta.';
-  }
-
-  return 'Não foi possível identificar o status deste atendimento.';
-}
-  // ==========================================
   // LOGOUT
-  // ==========================================
 
   async function sairDaConta() {
     try {
-      const { error } =
-        await supabase.auth.signOut();
+      await AsyncStorage.removeItem('@viva_usuario');
+      await AsyncStorage.removeItem('@viva_usuario_logado');
 
-      if (error) {
-        console.log(
-          'Erro ao sair do Supabase:',
-          error
-        );
-
-        Alert.alert(
-          'Erro',
-          'Não foi possível sair da conta.'
-        );
-
-        return;
-      }
-
-      await AsyncStorage.removeItem(
-        '@viva_usuario'
-      );
-
-      await AsyncStorage.removeItem(
-        '@viva_usuario_logado'
-      );
-
-      console.log(
-        'LOGOUT REALIZADO COM SUCESSO'
-      );
+      console.log('LOGOUT REALIZADO COM SUCESSO');
 
       router.replace('/');
 
     } catch (error) {
-      console.log(
-        'Erro ao sair da conta:',
-        error
-      );
+      console.log('ERRO AO SAIR DA CONTA:', error);
 
       Alert.alert(
         'Erro',
@@ -311,9 +218,7 @@ function obterDescricaoStatus() {
     }
   }
 
-  // ==========================================
   // CARREGANDO
-  // ==========================================
 
   if (carregando) {
     return (
@@ -325,9 +230,7 @@ function obterDescricaoStatus() {
     );
   }
 
-  // ==========================================
   // TELA
-  // ==========================================
 
   return (
     <View style={styles.container}>
@@ -336,13 +239,9 @@ function obterDescricaoStatus() {
         showsVerticalScrollIndicator={false}
       >
 
-        {/* LOGO */}
-
         <Text style={styles.logo}>
           VIVA+
         </Text>
-
-        {/* SAUDAÇÃO */}
 
         <Text style={styles.greeting}>
           Olá! 👋
@@ -351,8 +250,6 @@ function obterDescricaoStatus() {
         <Text style={styles.title}>
           O que você precisa hoje?
         </Text>
-
-        {/* BUSCAR ACOMPANHANTE */}
 
         <TouchableOpacity
           style={styles.search}
@@ -365,8 +262,6 @@ function obterDescricaoStatus() {
           </Text>
         </TouchableOpacity>
 
-        {/* SERVIÇOS */}
-
         <Text style={styles.sectionTitle}>
           Serviços disponíveis
         </Text>
@@ -374,9 +269,7 @@ function obterDescricaoStatus() {
         <TouchableOpacity
           style={styles.card}
           onPress={() =>
-            abrirServico(
-              'Acompanhamento'
-            )
+            abrirServico('Acompanhamento')
           }
         >
           <Text style={styles.cardTitle}>
@@ -391,9 +284,7 @@ function obterDescricaoStatus() {
         <TouchableOpacity
           style={styles.card}
           onPress={() =>
-            abrirServico(
-              'Companhia'
-            )
+            abrirServico('Companhia')
           }
         >
           <Text style={styles.cardTitle}>
@@ -409,9 +300,7 @@ function obterDescricaoStatus() {
         <TouchableOpacity
           style={styles.card}
           onPress={() =>
-            abrirServico(
-              'Auxílio em tarefas'
-            )
+            abrirServico('Auxílio em tarefas')
           }
         >
           <Text style={styles.cardTitle}>
@@ -424,79 +313,42 @@ function obterDescricaoStatus() {
           </Text>
         </TouchableOpacity>
 
-        {/* MEUS ATENDIMENTOS */}
-
         <Text style={styles.sectionTitle}>
           Meus atendimentos
         </Text>
 
         {solicitacao ? (
-          <View
-            style={
-              styles.appointmentCard
-            }
-          >
+          <View style={styles.appointmentCard}>
 
-            <Text
-              style={
-                styles.appointmentTitle
-              }
-            >
-              {acompanhante?.nome ||
-                'Acompanhante'}
+            <Text style={styles.appointmentTitle}>
+              {acompanhante?.nome || 'Acompanhante'}
             </Text>
 
-            <Text
-              style={
-                styles.appointmentInfo
-              }
-            >
+            <Text style={styles.appointmentInfo}>
               📅 {solicitacao.data}
             </Text>
 
-            <Text
-              style={
-                styles.appointmentInfo
-              }
-            >
+            <Text style={styles.appointmentInfo}>
               🕐 {solicitacao.horario}
             </Text>
 
-            <Text
-              style={
-                styles.appointmentInfo
-              }
-            >
+            <Text style={styles.appointmentInfo}>
               📍 {solicitacao.local}
             </Text>
 
             {solicitacao.observacao ? (
-              <Text
-                style={
-                  styles.appointmentInfo
-                }
-              >
+              <Text style={styles.appointmentInfo}>
                 📝 {solicitacao.observacao}
               </Text>
             ) : null}
 
-            {/* STATUS */}
-
             <View style={styles.status}>
-              <Text
-                style={
-                  styles.statusText
-                }
-              >
+              <Text style={styles.statusText}>
                 {obterStatus()}
               </Text>
             </View>
 
-            <Text
-              style={
-                styles.statusDescription
-              }
-            >
+            <Text style={styles.statusDescription}>
               {obterDescricaoStatus()}
             </Text>
 
@@ -504,17 +356,11 @@ function obterDescricaoStatus() {
         ) : (
           <View style={styles.emptyCard}>
 
-            <Text
-              style={styles.emptyTitle}
-            >
+            <Text style={styles.emptyTitle}>
               Nenhum atendimento ainda
             </Text>
 
-            <Text
-              style={
-                styles.emptyDescription
-              }
-            >
+            <Text style={styles.emptyDescription}>
               Quando você solicitar um
               acompanhante, seus
               atendimentos aparecerão aqui.
@@ -523,14 +369,10 @@ function obterDescricaoStatus() {
           </View>
         )}
 
-        {/* BOTÃO MEUS ATENDIMENTOS */}
-
         <TouchableOpacity
           style={styles.button}
           onPress={() =>
-            router.push(
-              '/meus-atendimentos'
-            )
+            router.push('/meus-atendimentos')
           }
         >
           <Text style={styles.buttonText}>
@@ -538,17 +380,11 @@ function obterDescricaoStatus() {
           </Text>
         </TouchableOpacity>
 
-        {/* SAIR */}
-
         <TouchableOpacity
           style={styles.logoutButton}
           onPress={sairDaConta}
         >
-          <Text
-            style={
-              styles.logoutButtonText
-            }
-          >
+          <Text style={styles.logoutButtonText}>
             SAIR DA CONTA
           </Text>
         </TouchableOpacity>

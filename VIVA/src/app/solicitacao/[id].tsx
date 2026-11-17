@@ -1,5 +1,6 @@
 
-import { supabase } from '@/supabase/supabase';
+import { API_URL } from '@/constants/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -14,8 +15,8 @@ import {
 
 type Solicitacao = {
   id: number;
-  familiar_id: number;
-  acompanhante_id: number;
+  familiarId: number | null;
+  acompanhanteId: number;
   data: string;
   horario: string;
   local: string;
@@ -23,8 +24,17 @@ type Solicitacao = {
   status: string;
 };
 
+type Usuario = {
+  id: number;
+  nome: string;
+  email: string;
+  tipo: string;
+};
+
 export default function SolicitacaoScreen() {
   const { id } = useLocalSearchParams();
+
+  const idSolicitacao = Array.isArray(id) ? id[0] : id;
 
   const [solicitacao, setSolicitacao] =
     useState<Solicitacao | null>(null);
@@ -34,7 +44,7 @@ export default function SolicitacaoScreen() {
 
   useEffect(() => {
     carregarSolicitacao();
-  }, [id]);
+  }, [idSolicitacao]);
 
   // ==========================================
   // CARREGAR SOLICITAÇÃO
@@ -44,52 +54,113 @@ export default function SolicitacaoScreen() {
     try {
       setCarregando(true);
 
-      if (!id) {
+      if (!idSolicitacao) {
         Alert.alert('Erro', 'Solicitação não identificada.');
+        setSolicitacao(null);
         return;
       }
 
-      const { data, error } = await supabase
-        .from('solicitacoes')
-        .select(`
-          id,
-          familiar_id,
-          acompanhante_id,
-          data,
-          horario,
-          local,
-          observacao,
-          status
-        `)
-        .eq('id', Number(id))
-        .maybeSingle();
+      const resposta = await fetch(
+        `${API_URL}/solicitacoes/${Number(idSolicitacao)}`
+      );
 
-      console.log('SOLICITAÇÃO ENCONTRADA:', data);
-      console.log('ERRO AO BUSCAR:', error);
+      if (!resposta.ok) {
+        console.log('ERRO AO BUSCAR SOLICITAÇÃO:', resposta.status);
 
-      if (error) {
         Alert.alert(
           'Erro',
           'Não foi possível carregar a solicitação.'
         );
+
+        setSolicitacao(null);
         return;
       }
 
-      if (!data) {
-        Alert.alert('Erro', 'Solicitação não encontrada.');
-        return;
-      }
+      const dados: Solicitacao = await resposta.json();
 
-      setSolicitacao(data);
+      console.log('SOLICITAÇÃO ENCONTRADA:', dados);
+
+      setSolicitacao(dados);
     } catch (error) {
-      console.log('ERRO GERAL:', error);
+      console.log('ERRO GERAL AO CARREGAR:', error);
 
       Alert.alert(
         'Erro',
-        'Ocorreu um erro ao carregar a solicitação.'
+        'Ocorreu um erro ao carregar a solicitação. Verifique sua conexão com o servidor.'
       );
+
+      setSolicitacao(null);
     } finally {
       setCarregando(false);
+    }
+  }
+
+  // ==========================================
+  // ATUALIZAR STATUS NO BACKEND
+  // ==========================================
+
+  async function atualizarStatus(novoStatus: string) {
+    if (!solicitacao) {
+      return false;
+    }
+
+    try {
+      const usuarioSalvo = await AsyncStorage.getItem('@viva_usuario');
+
+      if (!usuarioSalvo) {
+        Alert.alert(
+          'Erro',
+          'Não foi possível identificar o usuário conectado. Faça login novamente.'
+        );
+        return false;
+      }
+
+      const usuario: Usuario = JSON.parse(usuarioSalvo);
+
+      const resposta = await fetch(
+        `${API_URL}/solicitacoes/${solicitacao.id}/status`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            status: novoStatus,
+            tipoUsuario: usuario.tipo,
+            usuarioId: String(usuario.id),
+          }),
+        }
+      );
+
+      const dados = await resposta.json().catch(() => null);
+
+      console.log('RESPOSTA DO BACKEND:', dados);
+
+      if (!resposta.ok) {
+        console.log('ERRO AO ATUALIZAR STATUS:', resposta.status, dados);
+
+        Alert.alert(
+          'Erro',
+          dados?.mensagem ||
+            dados?.erro ||
+            'Não foi possível atualizar a solicitação.'
+        );
+
+        return false;
+      }
+
+      setSolicitacao(dados as Solicitacao);
+
+      return true;
+    } catch (error) {
+      console.log('ERRO GERAL AO ATUALIZAR STATUS:', error);
+
+      Alert.alert(
+        'Erro',
+        'Não foi possível comunicar com o servidor.'
+      );
+
+      return false;
     }
   }
 
@@ -102,47 +173,12 @@ export default function SolicitacaoScreen() {
       return;
     }
 
-    try {
-      const { data, error } = await supabase
-        .from('solicitacoes')
-        .update({ status: 'Aceito' })
-        .eq('id', solicitacao.id)
-        .eq('status', 'Pendente')
-        .select(`
-          id,
-          familiar_id,
-          acompanhante_id,
-          data,
-          horario,
-          local,
-          observacao,
-          status
-        `)
-        .maybeSingle();
+    const sucesso = await atualizarStatus('Aceito');
 
-      console.log('SOLICITAÇÃO ATUALIZADA:', data);
-      console.log('ERRO AO ACEITAR:', error);
-
-      if (error || !data) {
-        Alert.alert(
-          'Erro',
-          'Não foi possível aceitar a solicitação. Verifique suas permissões.'
-        );
-        return;
-      }
-
-      setSolicitacao(data);
-
+    if (sucesso) {
       Alert.alert(
         'Solicitação aceita!',
         'O atendimento foi confirmado.'
-      );
-    } catch (error) {
-      console.log('ERRO GERAL AO ACEITAR:', error);
-
-      Alert.alert(
-        'Erro',
-        'Ocorreu um erro ao aceitar a solicitação.'
       );
     }
   }
@@ -168,47 +204,12 @@ export default function SolicitacaoScreen() {
           text: 'Recusar',
           style: 'destructive',
           onPress: async () => {
-            try {
-              const { data, error } = await supabase
-                .from('solicitacoes')
-                .update({ status: 'Recusado' })
-                .eq('id', solicitacao.id)
-                .eq('status', 'Pendente')
-                .select(`
-                  id,
-                  familiar_id,
-                  acompanhante_id,
-                  data,
-                  horario,
-                  local,
-                  observacao,
-                  status
-                `)
-                .maybeSingle();
+            const sucesso = await atualizarStatus('Recusado');
 
-              console.log('SOLICITAÇÃO RECUSADA:', data);
-              console.log('ERRO AO RECUSAR:', error);
-
-              if (error || !data) {
-                Alert.alert(
-                  'Erro',
-                  'Não foi possível recusar a solicitação.'
-                );
-                return;
-              }
-
-              setSolicitacao(data);
-
+            if (sucesso) {
               Alert.alert(
                 'Solicitação recusada',
                 'O atendimento foi recusado.'
-              );
-            } catch (error) {
-              console.log('ERRO GERAL AO RECUSAR:', error);
-
-              Alert.alert(
-                'Erro',
-                'Ocorreu um erro ao recusar a solicitação.'
               );
             }
           },
@@ -250,47 +251,14 @@ export default function SolicitacaoScreen() {
     try {
       setFinalizando(true);
 
-      const { data, error } = await supabase
-        .from('solicitacoes')
-        .update({ status: 'Concluído' })
-        .eq('id', solicitacao.id)
-        .eq('status', 'Aceito')
-        .select(`
-          id,
-          familiar_id,
-          acompanhante_id,
-          data,
-          horario,
-          local,
-          observacao,
-          status
-        `)
-        .maybeSingle();
+      const sucesso = await atualizarStatus('Concluído');
 
-      console.log('ATENDIMENTO FINALIZADO:', data);
-      console.log('ERRO AO FINALIZAR:', error);
-
-      if (error || !data) {
+      if (sucesso) {
         Alert.alert(
-          'Erro',
-          'Não foi possível finalizar o atendimento. Verifique se você tem permissão para alterá-lo.'
+          'Atendimento concluído!',
+          'O atendimento foi marcado como concluído. O familiar poderá avaliá-lo.'
         );
-        return;
       }
-
-      setSolicitacao(data);
-
-      Alert.alert(
-        'Atendimento concluído!',
-        'O atendimento foi marcado como concluído. O familiar poderá avaliá-lo.'
-      );
-    } catch (error) {
-      console.log('ERRO AO FINALIZAR:', error);
-
-      Alert.alert(
-        'Erro',
-        'Ocorreu um erro ao finalizar o atendimento.'
-      );
     } finally {
       setFinalizando(false);
     }

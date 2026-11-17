@@ -1,5 +1,6 @@
 
-import { supabase } from '@/supabase/supabase';
+import { API_URL } from '@/constants/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -14,8 +15,8 @@ import {
 
 type Solicitacao = {
   id: number;
-  familiar_id: number;
-  acompanhante_id: number;
+  familiarId: number | null;
+  acompanhanteId: number;
   data: string;
   horario: string;
   local: string;
@@ -29,7 +30,14 @@ type Acompanhante = {
   experiencia: string;
   avaliacao: number;
   servico: string;
-  valor_hora: number;
+  valorHora: number;
+};
+
+type Usuario = {
+  id: number;
+  nome: string;
+  email: string;
+  tipo: string;
 };
 
 export default function AtendimentoScreen() {
@@ -49,6 +57,10 @@ export default function AtendimentoScreen() {
     carregarAtendimento();
   }, [id]);
 
+  // ==========================================
+  // CARREGAR ATENDIMENTO
+  // ==========================================
+
   async function carregarAtendimento() {
     setCarregando(true);
     setSolicitacao(null);
@@ -64,26 +76,18 @@ export default function AtendimentoScreen() {
         return;
       }
 
-      const {
-        data: solicitacaoEncontrada,
-        error: solicitacaoError,
-      } = await supabase
-        .from('solicitacoes')
-        .select(`
-          id,
-          familiar_id,
-          acompanhante_id,
-          data,
-          horario,
-          local,
-          observacao,
-          status
-        `)
-        .eq('id', idSolicitacao)
-        .maybeSingle();
+      // Buscar solicitação no Spring Boot
 
-      if (solicitacaoError) {
-        console.log('ERRO SOLICITAÇÃO:', solicitacaoError);
+      const respostaSolicitacao = await fetch(
+        `${API_URL}/solicitacoes/${idSolicitacao}`
+      );
+
+      if (!respostaSolicitacao.ok) {
+        console.log(
+          'ERRO SOLICITAÇÃO:',
+          respostaSolicitacao.status
+        );
+
         Alert.alert(
           'Erro',
           'Não foi possível carregar o atendimento.'
@@ -91,41 +95,126 @@ export default function AtendimentoScreen() {
         return;
       }
 
-      if (!solicitacaoEncontrada) {
-        Alert.alert('Erro', 'Atendimento não encontrado.');
-        return;
-      }
+      const solicitacaoEncontrada: Solicitacao =
+        await respostaSolicitacao.json();
+
+      console.log(
+        'SOLICITAÇÃO ENCONTRADA:',
+        solicitacaoEncontrada
+      );
 
       setSolicitacao(solicitacaoEncontrada);
 
-      const {
-        data: acompanhanteEncontrado,
-        error: acompanhanteError,
-      } = await supabase
-        .from('acompanhantes')
-        .select(`
-          id,
-          nome,
-          experiencia,
-          avaliacao,
-          servico,
-          valor_hora
-        `)
-        .eq('id', solicitacaoEncontrada.acompanhante_id)
-        .maybeSingle();
+      // Buscar acompanhante no Spring Boot
 
-      if (acompanhanteError) {
-        console.log('ERRO ACOMPANHANTE:', acompanhanteError);
-      } else if (acompanhanteEncontrado) {
+      const respostaAcompanhante = await fetch(
+        `${API_URL}/acompanhantes/${solicitacaoEncontrada.acompanhanteId}`
+      );
+
+      if (!respostaAcompanhante.ok) {
+        console.log(
+          'ERRO ACOMPANHANTE:',
+          respostaAcompanhante.status
+        );
+      } else {
+        const acompanhanteEncontrado: Acompanhante =
+          await respostaAcompanhante.json();
+
+        console.log(
+          'ACOMPANHANTE ENCONTRADO:',
+          acompanhanteEncontrado
+        );
+
         setAcompanhante(acompanhanteEncontrado);
       }
     } catch (error) {
       console.log('ERRO AO CARREGAR ATENDIMENTO:', error);
-      Alert.alert('Erro', 'Ocorreu um erro ao carregar o atendimento.');
+
+      Alert.alert(
+        'Erro',
+        'Ocorreu um erro ao carregar o atendimento.'
+      );
     } finally {
       setCarregando(false);
     }
   }
+
+  // ==========================================
+  // ATUALIZAR STATUS
+  // ==========================================
+
+  async function atualizarStatus(novoStatus: string) {
+    if (!solicitacao) {
+      return false;
+    }
+
+    try {
+      const usuarioSalvo = await AsyncStorage.getItem('@viva_usuario');
+
+      if (!usuarioSalvo) {
+        Alert.alert(
+          'Erro',
+          'Usuário não identificado. Faça login novamente.'
+        );
+        return false;
+      }
+
+      const usuario: Usuario = JSON.parse(usuarioSalvo);
+
+      const resposta = await fetch(
+        `${API_URL}/solicitacoes/${solicitacao.id}/status`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            status: novoStatus,
+            tipoUsuario: usuario.tipo,
+            usuarioId: String(usuario.id),
+          }),
+        }
+      );
+
+      const dados = await resposta.json().catch(() => null);
+
+      console.log('RESPOSTA DO BACKEND:', dados);
+
+      if (!resposta.ok) {
+        console.log(
+          'ERRO AO ATUALIZAR STATUS:',
+          resposta.status,
+          dados
+        );
+
+        Alert.alert(
+          'Não foi possível atualizar',
+          dados?.mensagem ||
+            dados?.erro ||
+            'Verifique se o atendimento ainda pode ser alterado.'
+        );
+
+        return false;
+      }
+
+      setSolicitacao(dados as Solicitacao);
+
+      return true;
+    } catch (error) {
+      console.log('ERRO AO ATUALIZAR STATUS:', error);
+
+      Alert.alert(
+        'Erro',
+        'Não foi possível comunicar com o servidor.'
+      );
+
+      return false;
+    }
+  }
+
+  // ==========================================
+  // STATUS
+  // ==========================================
 
   function obterStatus() {
     if (solicitacao?.status === 'Pendente') {
@@ -151,7 +240,11 @@ export default function AtendimentoScreen() {
     return `Status: ${solicitacao?.status ?? 'Indisponível'}`;
   }
 
-  async function cancelarAtendimento() {
+  // ==========================================
+  // CANCELAR ATENDIMENTO
+  // ==========================================
+
+  function cancelarAtendimento() {
     if (!solicitacao) return;
 
     Alert.alert(
@@ -166,33 +259,13 @@ export default function AtendimentoScreen() {
           text: 'Cancelar atendimento',
           style: 'destructive',
           onPress: async () => {
-            try {
-              const { data, error } = await supabase
-                .from('solicitacoes')
-                .update({ status: 'Cancelado' })
-                .eq('id', solicitacao.id)
-                .in('status', ['Pendente', 'Aceito'])
-                .select()
-                .maybeSingle();
+            const sucesso = await atualizarStatus('Cancelado');
 
-              if (error || !data) {
-                console.log('ERRO CANCELAMENTO:', error);
-                Alert.alert(
-                  'Não foi possível cancelar',
-                  'Verifique se o atendimento ainda pode ser cancelado.'
-                );
-                return;
-              }
-
-              setSolicitacao(data);
-
+            if (sucesso) {
               Alert.alert(
                 'Atendimento cancelado',
                 'A solicitação foi cancelada.'
               );
-            } catch (error) {
-              console.log('ERRO AO CANCELAR:', error);
-              Alert.alert('Erro', 'Ocorreu um erro ao cancelar.');
             }
           },
         },
@@ -200,16 +273,25 @@ export default function AtendimentoScreen() {
     );
   }
 
+  // ==========================================
+  // CARREGANDO
+  // ==========================================
+
   if (carregando) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator size="large" color="#111827" />
+
         <Text style={styles.loadingText}>
           Carregando atendimento...
         </Text>
       </View>
     );
   }
+
+  // ==========================================
+  // NÃO ENCONTROU
+  // ==========================================
 
   if (!solicitacao) {
     return (
@@ -227,6 +309,10 @@ export default function AtendimentoScreen() {
       </View>
     );
   }
+
+  // ==========================================
+  // TELA
+  // ==========================================
 
   return (
     <View style={styles.container}>
@@ -310,12 +396,13 @@ export default function AtendimentoScreen() {
 
             <Text style={styles.label}>Valor por hora</Text>
             <Text style={styles.price}>
-              R$ {acompanhante.valor_hora}/h
+              R$ {acompanhante.valorHora}/h
             </Text>
           </View>
         )}
 
         {/* O botão aparece somente após a conclusão. */}
+
         {solicitacao.status === 'Concluído' && (
           <TouchableOpacity
             style={styles.reviewButton}
@@ -333,6 +420,7 @@ export default function AtendimentoScreen() {
         )}
 
         {/* Só permite cancelar solicitações pendentes ou aceitas. */}
+
         {['Pendente', 'Aceito'].includes(solicitacao.status) && (
           <TouchableOpacity
             style={styles.cancelButton}

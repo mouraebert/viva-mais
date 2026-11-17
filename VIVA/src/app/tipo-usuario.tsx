@@ -1,4 +1,6 @@
-import { supabase } from '@/supabase/supabase';
+
+import { API_URL } from '@/constants/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import {
   Alert,
@@ -14,138 +16,47 @@ export default function TipoUsuarioScreen() {
     tipo: 'familiar' | 'acompanhante'
   ) {
     try {
-      // ==========================================
-      // 1. PEGAR USUÁRIO LOGADO
-      // ==========================================
+      const usuarioSalvo = await AsyncStorage.getItem('@viva_usuario');
 
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
-
-      console.log('==============================');
-      console.log('USUÁRIO AUTH:', user);
-      console.log('ERRO AUTH:', authError);
-
-      if (authError || !user) {
+      if (!usuarioSalvo) {
         Alert.alert(
           'Erro',
-          'Não foi possível identificar sua conta.'
+          'Não foi possível identificar sua conta. Faça o cadastro novamente.'
         );
         return;
       }
 
-      console.log('AUTH ID:', user.id);
-      console.log('EMAIL AUTH:', user.email);
+      const usuario = JSON.parse(usuarioSalvo);
 
-      // ==========================================
-      // 2. BUSCAR USUÁRIO NA TABELA usuarios
-      // ==========================================
+      const resposta = await fetch(`${API_URL}/auth/tipo`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: usuario.email,
+          tipo,
+        }),
+      });
 
-      const {
-        data: usuario,
-        error: buscaError,
-      } = await supabase
-        .from('usuarios')
-        .select('id, nome, email, tipo, auth_id')
-        .eq('auth_id', user.id)
-        .maybeSingle();
+      const dados = await resposta.json();
 
-      console.log('USUÁRIO NA TABELA:', usuario);
-      console.log('ERRO AO BUSCAR:', buscaError);
-
-      // ==========================================
-      // 3. VERIFICAR SE HOUVE ERRO NA BUSCA
-      // ==========================================
-
-      if (buscaError) {
-        console.log(
-          'ERRO DETALHADO:',
-          buscaError.message
-        );
-
+      if (!resposta.ok) {
         Alert.alert(
           'Erro',
-          'Não foi possível consultar seu cadastro.'
+          dados.erro || 'Não foi possível salvar seu perfil.'
         );
-
         return;
       }
 
-      // ==========================================
-      // 4. VERIFICAR SE USUÁRIO EXISTE
-      // ==========================================
-
-      if (!usuario) {
-        console.log(
-          'NENHUM USUÁRIO ENCONTRADO COM AUTH_ID:',
-          user.id
-        );
-
-        Alert.alert(
-          'Cadastro não encontrado',
-          'Sua conta existe no Authentication, mas não foi encontrada na tabela usuarios.'
-        );
-
-        return;
-      }
-
-      // ==========================================
-      // 5. ATUALIZAR TIPO
-      // ==========================================
-
-      console.log(
-        'ATUALIZANDO TIPO PARA:',
-        tipo
-      );
-
-      const {
-        data: usuarioAtualizado,
-        error: updateError,
-      } = await supabase
-        .from('usuarios')
-        .update({
-          tipo: tipo,
+      await AsyncStorage.setItem(
+        '@viva_usuario',
+        JSON.stringify({
+          id: dados.id,
+          nome: dados.nome,
+          email: dados.email,
+          tipo: dados.tipo,
         })
-        .eq('auth_id', user.id)
-        .select('id, nome, email, tipo, auth_id')
-        .single();
-
-      console.log(
-        'USUÁRIO ATUALIZADO:',
-        usuarioAtualizado
-      );
-
-      console.log(
-        'ERRO AO ATUALIZAR:',
-        updateError
-      );
-
-      // ==========================================
-      // 6. VERIFICAR ERRO NO UPDATE
-      // ==========================================
-
-      if (updateError) {
-        console.log(
-          'ERRO UPDATE DETALHADO:',
-          updateError.message
-        );
-
-        Alert.alert(
-          'Erro',
-          'Não foi possível salvar o tipo de usuário.'
-        );
-
-        return;
-      }
-
-      // ==========================================
-      // 7. SUCESSO
-      // ==========================================
-
-      console.log(
-        'TIPO SALVO COM SUCESSO:',
-        usuarioAtualizado?.tipo
       );
 
       Alert.alert(
@@ -170,21 +81,17 @@ export default function TipoUsuarioScreen() {
       );
 
     } catch (error) {
-      console.log(
-        'ERRO GERAL AO ESCOLHER TIPO:',
-        error
-      );
+      console.log('Erro ao escolher tipo:', error);
 
       Alert.alert(
         'Erro',
-        'Ocorreu um erro inesperado.'
+        'Não foi possível conectar ao servidor.'
       );
     }
   }
 
   return (
     <View style={styles.container}>
-
       <View style={styles.content}>
 
         <Text style={styles.logo}>
@@ -199,7 +106,6 @@ export default function TipoUsuarioScreen() {
           Escolha o perfil que melhor representa você.
         </Text>
 
-        {/* FAMILIAR */}
         <TouchableOpacity
           style={styles.option}
           onPress={() => escolherTipo('familiar')}
@@ -213,7 +119,6 @@ export default function TipoUsuarioScreen() {
           </Text>
         </TouchableOpacity>
 
-        {/* ACOMPANHANTE */}
         <TouchableOpacity
           style={styles.option}
           onPress={() => escolherTipo('acompanhante')}
@@ -227,7 +132,6 @@ export default function TipoUsuarioScreen() {
           </Text>
         </TouchableOpacity>
 
-        {/* VOLTAR */}
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => router.back()}
@@ -238,7 +142,6 @@ export default function TipoUsuarioScreen() {
         </TouchableOpacity>
 
       </View>
-
     </View>
   );
 }

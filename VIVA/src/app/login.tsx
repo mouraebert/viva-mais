@@ -1,4 +1,6 @@
-import { supabase } from '@/supabase/supabase';
+
+import { API_URL } from '@/constants/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -27,89 +29,53 @@ export default function LoginScreen() {
     try {
       setCarregando(true);
 
-      const emailFormatado = email
-        .trim()
-        .toLowerCase();
+      const emailFormatado = email.trim().toLowerCase();
 
-      // LOGIN NO SUPABASE AUTH
-      const {
-        data: authData,
-        error: authError,
-      } = await supabase.auth.signInWithPassword({
-        email: emailFormatado,
-        password: senha,
+      const resposta = await fetch(`${API_URL}/auth/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: emailFormatado,
+          senha,
+        }),
       });
 
-      console.log('AUTH DATA:', authData);
-      console.log('AUTH ERROR:', authError);
+      const dados = await resposta.json();
 
-      if (authError) {
+      if (!resposta.ok) {
         Alert.alert(
           'Erro no login',
-          'E-mail ou senha incorretos.'
+          dados.erro || 'E-mail ou senha incorretos.'
         );
         return;
       }
 
-      if (!authData.user) {
-        Alert.alert(
-          'Erro',
-          'Não foi possível identificar sua conta.'
-        );
-        return;
-      }
+      await AsyncStorage.setItem(
+        '@viva_usuario',
+        JSON.stringify({
+          id: dados.id,
+          nome: dados.nome,
+          email: dados.email,
+          tipo: dados.tipo,
+        })
+      );
 
-      const authId = authData.user.id;
+      console.log('USUÁRIO LOGADO:', dados);
+      console.log('TIPO DO USUÁRIO:', dados.tipo);
 
-      console.log('AUTH ID:', authId);
-
-      // BUSCAR PERFIL NA TABELA USUARIOS
-      const {
-        data: usuario,
-        error: usuarioError,
-      } = await supabase
-        .from('usuarios')
-        .select('id, nome, email, tipo, auth_id')
-        .eq('auth_id', authId)
-        .maybeSingle();
-
-      console.log('USUARIO:', usuario);
-      console.log('ERRO USUARIO:', usuarioError);
-
-      if (usuarioError) {
-        Alert.alert(
-          'Erro',
-          'Não foi possível carregar seu perfil.'
-        );
-        return;
-      }
-
-      if (!usuario) {
-        Alert.alert(
-          'Erro',
-          'Seu perfil não foi encontrado no banco de dados.'
-        );
-
-        await supabase.auth.signOut();
-
-        return;
-      }
-
-      console.log('TIPO DO USUARIO:', usuario.tipo);
-
-      // VERIFICAR TIPO
-      if (usuario.tipo === 'familiar') {
+      if (dados.tipo === 'familiar') {
         router.replace('/home-familiar');
         return;
       }
 
-      if (usuario.tipo === 'acompanhante') {
+      if (dados.tipo === 'acompanhante') {
         router.replace('/home-acompanhante');
         return;
       }
 
-      // CASO O TIPO AINDA NÃO TENHA SIDO ESCOLHIDO
-      if (!usuario.tipo) {
+      if (!dados.tipo) {
         Alert.alert(
           'Perfil incompleto',
           'Escolha como você pretende utilizar o VIVA+.',
@@ -122,7 +88,6 @@ export default function LoginScreen() {
             },
           ]
         );
-
         return;
       }
 
@@ -132,15 +97,13 @@ export default function LoginScreen() {
       );
 
     } catch (error) {
-      console.log(
-        'ERRO GERAL NO LOGIN:',
-        error
-      );
+      console.log('ERRO GERAL NO LOGIN:', error);
 
       Alert.alert(
         'Erro',
-        'Ocorreu um erro inesperado ao fazer login.'
+        'Não foi possível conectar ao servidor. Verifique se o backend está funcionando.'
       );
+
     } finally {
       setCarregando(false);
     }
@@ -170,6 +133,7 @@ export default function LoginScreen() {
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
+          editable={!carregando}
         />
 
         <TextInput
@@ -178,6 +142,7 @@ export default function LoginScreen() {
           value={senha}
           onChangeText={setSenha}
           secureTextEntry
+          editable={!carregando}
         />
 
         <TouchableOpacity

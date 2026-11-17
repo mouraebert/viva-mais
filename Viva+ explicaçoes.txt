@@ -1,0 +1,27 @@
+O que determina o preço de um acompanhante?
+
+Eu utilizaria seis critérios:
+
+Critério - Como influencia o preço
+
+Experiência - Mais tempo de atuação pode justificar um valor maior.
+
+Qualificação - Cursos, certificados e capacitações podem valorizar o serviço.
+
+Tipo de serviço	Acompanhamento simples pode custar menos que atividades que exigem maior responsabilidade ou habilidade.
+
+Duração	O preço depende da quantidade de horas contratadas.
+
+Deslocamento - Distância e custo de transporte podem ser considerados.
+
+Complexidade - Serviços que exigem mais atenção, esforço ou habilidades específicas podem ter preço maior.
+
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+Como o VIVA+ pode orientar os preços?
+Eu criaria um recurso chamado Sugestão de preço:
+1. O acompanhante informa o tipo de serviço.
+2. Informa sua experiência e qualificações.
+3. Define a duração e a região de atendimento.
+4. O aplicativo apresenta uma faixa de preço sugerida.
+5. O acompanhante escolhe o preço final.

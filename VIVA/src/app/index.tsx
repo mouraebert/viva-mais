@@ -1,4 +1,5 @@
-import { supabase } from '@/supabase/supabase';
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -9,6 +10,13 @@ import {
   View,
 } from 'react-native';
 
+type Usuario = {
+  id: number;
+  nome: string;
+  email: string;
+  tipo: string | null;
+};
+
 export default function IndexScreen() {
   const [verificando, setVerificando] = useState(true);
 
@@ -18,104 +26,49 @@ export default function IndexScreen() {
 
   async function verificarSessao() {
     try {
-      const {
-        data: { session },
-        error,
-      } = await supabase.auth.getSession();
+      const usuarioSalvo = await AsyncStorage.getItem('@viva_usuario');
 
-      console.log('SESSÃO:', session);
-      console.log('ERRO SESSÃO:', error);
-
-      if (error) {
-        console.log(
-          'Erro ao verificar sessão:',
-          error
-        );
-
+      // Não existe usuário salvo: mostrar tela inicial
+      if (!usuarioSalvo) {
         setVerificando(false);
         return;
       }
 
-      // NÃO ESTÁ LOGADO
-      if (!session?.user) {
+      const usuario: Usuario = JSON.parse(usuarioSalvo);
+
+      console.log('USUÁRIO SALVO:', usuario);
+
+      // Verificar se os dados básicos existem
+      if (!usuario.id || !usuario.nome) {
+        await AsyncStorage.removeItem('@viva_usuario');
         setVerificando(false);
         return;
       }
 
-      const authId = session.user.id;
-
-      console.log(
-        'USUÁRIO LOGADO:',
-        authId
-      );
-
-      // BUSCAR PERFIL
-      const {
-        data: usuario,
-        error: usuarioError,
-      } = await supabase
-        .from('usuarios')
-        .select('id, nome, email, tipo, auth_id')
-        .eq('auth_id', authId)
-        .maybeSingle();
-
-      console.log(
-        'USUÁRIO ENCONTRADO:',
-        usuario
-      );
-
-      console.log(
-        'ERRO USUÁRIO:',
-        usuarioError
-      );
-
-      if (usuarioError) {
-        setVerificando(false);
-        return;
-      }
-
-      if (!usuario) {
-        setVerificando(false);
-        return;
-      }
-
-      // FAMILIAR
+      // Direcionar conforme o tipo de usuário
       if (usuario.tipo === 'familiar') {
         router.replace('/home-familiar');
         return;
       }
 
-      // ACOMPANHANTE
       if (usuario.tipo === 'acompanhante') {
         router.replace('/home-acompanhante');
         return;
       }
 
-      // USUÁRIO AINDA NÃO ESCOLHEU O TIPO
-      if (!usuario.tipo) {
-        router.replace('/tipo-usuario');
-        return;
-      }
-
-      setVerificando(false);
+      // Usuário ainda não escolheu o tipo
+      router.replace('/tipo-usuario');
 
     } catch (error) {
-      console.log(
-        'ERRO AO VERIFICAR SESSÃO:',
-        error
-      );
-
+      console.log('ERRO AO VERIFICAR USUÁRIO:', error);
       setVerificando(false);
     }
   }
 
-  // Enquanto verifica se existe uma sessão
   if (verificando) {
     return (
       <View style={styles.loadingContainer}>
-        <Text style={styles.loadingLogo}>
-          VIVA+
-        </Text>
+        <Text style={styles.loadingLogo}>VIVA+</Text>
 
         <ActivityIndicator
           size="large"

@@ -1,4 +1,6 @@
-import { supabase } from '@/supabase/supabase';
+
+import { API_URL } from '@/constants/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -10,12 +12,19 @@ import {
   View,
 } from 'react-native';
 
+type Usuario = {
+  id: number;
+  nome: string;
+  email: string;
+  tipo: string;
+};
+
 export default function PerfilAcompanhanteScreen() {
+  const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [nome, setNome] = useState('');
   const [experiencia, setExperiencia] = useState('');
   const [servico, setServico] = useState('');
   const [valorHora, setValorHora] = useState('');
-
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
 
@@ -25,213 +34,105 @@ export default function PerfilAcompanhanteScreen() {
 
   async function carregarPerfil() {
     try {
-      // Usuário autenticado
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
+      const dadosUsuario = await AsyncStorage.getItem('@viva_usuario');
 
-      if (authError || !user) {
-        Alert.alert(
-          'Erro',
-          'Usuário não autenticado.'
-        );
+      if (!dadosUsuario) {
+        Alert.alert('Erro', 'Faça login novamente para continuar.');
         return;
       }
 
-      // Encontrar o usuário na tabela usuarios
-      const { data: usuario, error: usuarioError } =
-        await supabase
-          .from('usuarios')
-          .select('id, nome')
-          .eq('auth_id', user.id)
-          .maybeSingle();
+      const usuarioSalvo: Usuario = JSON.parse(dadosUsuario);
 
-      if (usuarioError || !usuario) {
-        Alert.alert(
-          'Erro',
-          'Usuário não encontrado.'
-        );
+      if (!usuarioSalvo.id || usuarioSalvo.tipo?.toLowerCase() !== 'acompanhante') {
+        Alert.alert('Erro', 'Usuário não autorizado para acessar este perfil.');
         return;
       }
 
-      // Nome vem da tabela usuarios
-      setNome(usuario.nome || '');
+      setUsuario(usuarioSalvo);
+      setNome(usuarioSalvo.nome || '');
 
-      // Procurar perfil de acompanhante
-      const { data: acompanhante, error } =
-        await supabase
-          .from('acompanhantes')
-          .select(
-            'id, experiencia, servico, valor_hora'
-          )
-          .eq('usuario_id', usuario.id)
-          .maybeSingle();
+      const resposta = await fetch(`${API_URL}/acompanhantes`);
 
-      if (error) {
-        console.log(
-          'ERRO AO BUSCAR ACOMPANHANTE:',
-          error
-        );
-        return;
+      if (!resposta.ok) {
+        throw new Error('Não foi possível carregar os acompanhantes.');
       }
 
-      if (acompanhante) {
-        setExperiencia(
-          acompanhante.experiencia || ''
-        );
+      const acompanhantes = await resposta.json();
 
-        setServico(
-          acompanhante.servico || ''
-        );
+      const perfil = acompanhantes.find(
+        (item: any) => Number(item.usuarioId) === Number(usuarioSalvo.id)
+      );
 
+      if (perfil) {
+        setExperiencia(perfil.experiencia || '');
+        setServico(perfil.servico || '');
         setValorHora(
-          acompanhante.valor_hora
-            ? String(acompanhante.valor_hora)
+          perfil.valorHora !== null && perfil.valorHora !== undefined
+            ? String(perfil.valorHora)
             : ''
         );
       }
-    } catch (error) {
-      console.log(
-        'ERRO AO CARREGAR PERFIL:',
-        error
-      );
+    } catch (erro) {
+      console.error('Erro ao carregar perfil:', erro);
+      Alert.alert('Erro', 'Não foi possível carregar seu perfil.');
     } finally {
       setCarregando(false);
     }
   }
 
   async function salvarPerfil() {
-    if (
-      !experiencia.trim() ||
-      !servico.trim() ||
-      !valorHora.trim()
-    ) {
-      Alert.alert(
-        'Atenção',
-        'Preencha todos os campos.'
-      );
+    if (!usuario) {
+      Alert.alert('Erro', 'Usuário não autenticado.');
       return;
     }
 
-    const valor = Number(
-      valorHora.replace(',', '.')
-    );
+    if (!experiencia.trim() || !servico.trim() || !valorHora.trim()) {
+      Alert.alert('Atenção', 'Preencha todos os campos.');
+      return;
+    }
 
-    if (isNaN(valor) || valor <= 0) {
-      Alert.alert(
-        'Atenção',
-        'Digite um valor por hora válido.'
-      );
+    const valorNumerico = Number(valorHora.replace(',', '.'));
+
+    if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) {
+      Alert.alert('Atenção', 'Informe um valor por hora válido.');
       return;
     }
 
     try {
       setSalvando(true);
 
-      // Usuário autenticado
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
+      const resposta = await fetch(`${API_URL}/acompanhantes/perfil`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          usuarioId: usuario.id,
+          experiencia: experiencia.trim(),
+          servico: servico.trim(),
+          valorHora: valorNumerico,
+        }),
+      });
 
-      if (authError || !user) {
-        Alert.alert(
-          'Erro',
-          'Usuário não autenticado.'
-        );
-        return;
-      }
+      const resultado = await resposta.json().catch(() => null);
 
-      // Buscar ID da tabela usuarios
-      const { data: usuario, error: usuarioError } =
-        await supabase
-          .from('usuarios')
-          .select('id, nome')
-          .eq('auth_id', user.id)
-          .maybeSingle();
-
-      if (usuarioError || !usuario) {
-        Alert.alert(
-          'Erro',
-          'Seu usuário não foi encontrado.'
-        );
-        return;
-      }
-
-      // Verificar se já possui perfil
-      const { data: perfilExistente } =
-        await supabase
-          .from('acompanhantes')
-          .select('id')
-          .eq('usuario_id', usuario.id)
-          .maybeSingle();
-
-      let error;
-
-      if (perfilExistente) {
-        // ATUALIZAR
-        const resultado = await supabase
-          .from('acompanhantes')
-          .update({
-            experiencia: experiencia.trim(),
-            servico: servico.trim(),
-            valor_hora: valor,
-          })
-          .eq('usuario_id', usuario.id);
-
-        error = resultado.error;
-      } else {
-        // CRIAR
-        const resultado = await supabase
-          .from('acompanhantes')
-          .insert({
-            usuario_id: usuario.id,
-            nome: usuario.nome,
-            experiencia: experiencia.trim(),
-            avaliacao: 5.0,
-            servico: servico.trim(),
-            valor_hora: valor,
-          });
-
-        error = resultado.error;
-      }
-
-      if (error) {
-        console.log(
-          'ERRO AO SALVAR PERFIL:',
-          error
-        );
-
-        Alert.alert(
-          'Erro',
+      if (!resposta.ok) {
+        throw new Error(
+          resultado?.message ||
+          resultado?.detail ||
           'Não foi possível salvar seu perfil.'
         );
-
-        return;
       }
 
-      Alert.alert(
-        'Perfil salvo!',
-        'Seu perfil de acompanhante foi atualizado.',
-        [
-          {
-            text: 'Continuar',
-            onPress: () =>
-              router.replace('/home-acompanhante'),
-          },
-        ]
-      );
-    } catch (error) {
-      console.log(
-        'ERRO GERAL:',
-        error
-      );
-
-      Alert.alert(
-        'Erro',
-        'Ocorreu um erro inesperado.'
-      );
+      Alert.alert('Sucesso', 'Seu perfil foi salvo!', [
+        {
+          text: 'OK',
+          onPress: () => router.replace('/home-acompanhante'),
+        },
+      ]);
+    } catch (erro: any) {
+      console.error('Erro ao salvar perfil:', erro);
+      Alert.alert('Erro', erro.message || 'Não foi possível salvar seu perfil.');
     } finally {
       setSalvando(false);
     }
@@ -247,90 +148,60 @@ export default function PerfilAcompanhanteScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.content}>
+      <Text style={styles.logo}>VIVA+</Text>
+      <Text style={styles.titulo}>Meu perfil</Text>
+      <Text style={styles.descricao}>
+        Complete suas informações para que as famílias possam conhecer seus serviços.
+      </Text>
 
-        <Text style={styles.logo}>
-          VIVA+
+      <Text style={styles.label}>Nome</Text>
+      <TextInput
+        style={[styles.input, styles.inputDesabilitado]}
+        value={nome}
+        editable={false}
+      />
+
+      <Text style={styles.label}>Experiência</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Ex: 5 anos de experiência"
+        value={experiencia}
+        onChangeText={setExperiencia}
+      />
+
+      <Text style={styles.label}>Serviço oferecido</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Ex: Companhia, compras..."
+        value={servico}
+        onChangeText={setServico}
+      />
+
+      <Text style={styles.label}>Valor por hora (R$)</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Ex: 25,00"
+        value={valorHora}
+        onChangeText={setValorHora}
+        keyboardType="decimal-pad"
+      />
+
+      <TouchableOpacity
+        style={styles.botao}
+        onPress={salvarPerfil}
+        disabled={salvando}
+      >
+        <Text style={styles.textoBotao}>
+          {salvando ? 'SALVANDO...' : 'SALVAR PERFIL'}
         </Text>
+      </TouchableOpacity>
 
-        <Text style={styles.title}>
-          Meu perfil
-        </Text>
-
-        <Text style={styles.description}>
-          Preencha seus dados para que familiares
-          possam conhecer seu perfil.
-        </Text>
-
-        <Text style={styles.label}>
-          Nome
-        </Text>
-
-        <TextInput
-          style={[
-            styles.input,
-            styles.inputDisabled,
-          ]}
-          value={nome}
-          editable={false}
-        />
-
-        <Text style={styles.label}>
-          Experiência
-        </Text>
-
-        <TextInput
-          style={styles.input}
-          placeholder="Ex.: 5 anos"
-          value={experiencia}
-          onChangeText={setExperiencia}
-        />
-
-        <Text style={styles.label}>
-          Serviço oferecido
-        </Text>
-
-        <TextInput
-          style={styles.input}
-          placeholder="Ex.: Companhia e acompanhamento"
-          value={servico}
-          onChangeText={setServico}
-        />
-
-        <Text style={styles.label}>
-          Valor por hora
-        </Text>
-
-        <TextInput
-          style={styles.input}
-          placeholder="Ex.: 25"
-          value={valorHora}
-          onChangeText={setValorHora}
-          keyboardType="numeric"
-        />
-
-        <TouchableOpacity
-          style={styles.button}
-          onPress={salvarPerfil}
-          disabled={salvando}
-        >
-          <Text style={styles.buttonText}>
-            {salvando
-              ? 'SALVANDO...'
-              : 'SALVAR PERFIL'}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => router.back()}
-        >
-          <Text style={styles.backButtonText}>
-            VOLTAR
-          </Text>
-        </TouchableOpacity>
-
-      </View>
+      <TouchableOpacity
+        style={styles.botaoVoltar}
+        onPress={() => router.back()}
+      >
+        <Text style={styles.textoBotaoVoltar}>VOLTAR</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -339,76 +210,68 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-  },
-
-  content: {
-    flex: 1,
+    padding: 24,
     justifyContent: 'center',
-    paddingHorizontal: 30,
   },
-
   logo: {
-    fontSize: 36,
+    fontSize: 32,
     fontWeight: 'bold',
+    color: '#16A085',
     textAlign: 'center',
-    marginBottom: 25,
+    marginBottom: 12,
   },
-
-  title: {
-    fontSize: 28,
+  titulo: {
+    fontSize: 26,
     fontWeight: 'bold',
-    marginBottom: 10,
+    color: '#222222',
+    textAlign: 'center',
+    marginBottom: 8,
   },
-
-  description: {
-    fontSize: 15,
-    lineHeight: 21,
-    marginBottom: 20,
+  descricao: {
+    fontSize: 14,
+    color: '#666666',
+    textAlign: 'center',
+    marginBottom: 24,
   },
-
   label: {
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '600',
+    color: '#333333',
     marginBottom: 6,
   },
-
   input: {
-    height: 52,
-    borderWidth: 1,
-    borderColor: '#CCCCCC',
-    borderRadius: 10,
-    paddingHorizontal: 15,
-    fontSize: 16,
-    marginBottom: 15,
-  },
-
-  inputDisabled: {
-    backgroundColor: '#F2F2F2',
-  },
-
-  button: {
-    height: 55,
-    borderRadius: 10,
-    backgroundColor: '#000000',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 10,
-  },
-
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: 'bold',
-  },
-
-  backButton: {
     height: 50,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  backButtonText: {
+    borderWidth: 1,
+    borderColor: '#DDDDDD',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    marginBottom: 16,
     fontSize: 15,
+    color: '#222222',
+  },
+  inputDesabilitado: {
+    backgroundColor: '#F2F2F2',
+    color: '#777777',
+  },
+  botao: {
+    backgroundColor: '#16A085',
+    padding: 16,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  textoBotao: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 15,
+  },
+  botaoVoltar: {
+    padding: 14,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  textoBotaoVoltar: {
+    color: '#16A085',
     fontWeight: 'bold',
   },
 });
