@@ -1,5 +1,12 @@
 
 import { API_URL } from '@/constants/api';
+import {
+  colors,
+  componentes,
+  espacamentos,
+  radius,
+  tipografia,
+} from '@/constants/themes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -439,175 +446,189 @@ export default function AtendimentoScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
   },
+
   content: {
-    padding: 25,
+    paddingHorizontal: espacamentos.telaHorizontal,
     paddingTop: 55,
     paddingBottom: 40,
   },
+
   back: {
+    ...tipografia.link,
     fontSize: 16,
     marginBottom: 25,
-    color: '#111111',
   },
+
   title: {
+    ...tipografia.title,
     fontSize: 28,
-    fontWeight: 'bold',
     marginBottom: 8,
-    color: '#111111',
   },
+
   subtitle: {
+    ...tipografia.body,
     fontSize: 15,
     marginBottom: 25,
-    color: '#555555',
   },
+
   profileCard: {
+    ...componentes.card,
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#DDDDDD',
-    borderRadius: 14,
     padding: 18,
     marginBottom: 15,
   },
+
   avatar: {
     width: 65,
     height: 65,
-    borderRadius: 33,
-    backgroundColor: '#EEEEEE',
+    borderRadius: radius.full,
+    backgroundColor: colors.destaque,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 15,
   },
+
   avatarText: {
     fontSize: 28,
-    fontWeight: 'bold',
-    color: '#111111',
+    fontWeight: '700',
+    color: colors.text,
   },
+
   profileInfo: {
     flex: 1,
   },
+
   name: {
+    ...tipografia.titleSecao,
     fontSize: 20,
-    fontWeight: 'bold',
     marginBottom: 5,
-    color: '#111111',
   },
+
   rating: {
     fontSize: 15,
     marginBottom: 3,
-    color: '#333333',
+    color: colors.badgeConfirmText,
   },
+
   experience: {
+    ...tipografia.body,
     fontSize: 14,
-    color: '#555555',
   },
+
   statusCard: {
-    borderWidth: 1,
-    borderColor: '#DDDDDD',
-    borderRadius: 14,
+    ...componentes.cardDestaque,
     padding: 18,
     marginBottom: 15,
   },
+
   statusTitle: {
+    ...tipografia.cardTitle,
     fontSize: 14,
-    fontWeight: 'bold',
     marginBottom: 8,
-    color: '#333333',
   },
+
   statusText: {
     fontSize: 17,
-    fontWeight: 'bold',
-    color: '#111111',
+    fontWeight: '700',
+    color: colors.text,
   },
+
   card: {
-    borderWidth: 1,
-    borderColor: '#DDDDDD',
-    borderRadius: 14,
+    ...componentes.card,
     padding: 20,
     marginBottom: 15,
   },
+
   cardTitle: {
+    ...tipografia.titleSecao,
     fontSize: 20,
-    fontWeight: 'bold',
     marginBottom: 15,
-    color: '#111111',
   },
+
   label: {
+    ...tipografia.cardTitle,
     fontSize: 14,
-    fontWeight: 'bold',
     marginTop: 10,
     marginBottom: 4,
-    color: '#333333',
   },
+
   value: {
+    ...tipografia.body,
     fontSize: 16,
     lineHeight: 22,
-    color: '#111111',
+    color: colors.text,
   },
+
   price: {
     fontSize: 20,
-    fontWeight: 'bold',
-    color: '#111111',
+    fontWeight: '700',
+    color: colors.badgeConfirmText,
   },
+
   reviewButton: {
+    ...componentes.BtnPrimario,
     minHeight: 55,
-    backgroundColor: '#111827',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
+    height: 55,
+    backgroundColor: '#333333',
     marginTop: 5,
     marginBottom: 15,
     paddingHorizontal: 12,
   },
+
   reviewButtonText: {
     color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
+
   cancelButton: {
     height: 55,
     borderWidth: 1,
-    borderColor: '#000000',
-    borderRadius: 10,
+    borderColor: colors.text,
+    borderRadius: radius.sm,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 5,
+    backgroundColor: 'transparent',
   },
+
   cancelText: {
     fontSize: 14,
-    fontWeight: 'bold',
-    color: '#111111',
+    fontWeight: '700',
+    color: colors.text,
   },
+
   button: {
-    height: 52,
+    ...componentes.BtnPrimario,
     paddingHorizontal: 30,
-    backgroundColor: '#000000',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: '#333333',
   },
+
   buttonText: {
     color: '#FFFFFF',
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
+
   loading: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 30,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
   },
+
   loadingText: {
+    ...tipografia.body,
     marginTop: 12,
     fontSize: 16,
-    color: '#111111',
   },
+
   errorText: {
+    ...tipografia.titleSecao,
     fontSize: 18,
-    fontWeight: 'bold',
     marginBottom: 20,
-    color: '#111111',
   },
 });

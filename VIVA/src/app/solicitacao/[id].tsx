@@ -1,5 +1,12 @@
 
 import { API_URL } from '@/constants/api';
+import {
+  colors,
+  componentes,
+  espacamentos,
+  radius,
+  tipografia,
+} from '@/constants/themes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -449,106 +456,102 @@ export default function SolicitacaoScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
   },
 
   content: {
-    padding: 25,
+    paddingHorizontal: espacamentos.telaHorizontal,
     paddingTop: 55,
     paddingBottom: 40,
   },
 
   back: {
+    ...tipografia.link,
     fontSize: 16,
     marginBottom: 25,
-    color: '#000000',
   },
 
   title: {
+    ...tipografia.title,
     fontSize: 28,
-    fontWeight: 'bold',
     marginBottom: 8,
-    color: '#000000',
   },
 
   subtitle: {
+    ...tipografia.body,
     fontSize: 15,
     marginBottom: 25,
-    color: '#444444',
   },
 
   card: {
-    borderWidth: 1,
-    borderColor: '#DDDDDD',
-    borderRadius: 14,
+    ...componentes.card,
     padding: 20,
     marginBottom: 20,
   },
 
   cardTitle: {
+    ...tipografia.titleSecao,
     fontSize: 20,
-    fontWeight: 'bold',
     marginBottom: 20,
-    color: '#000000',
   },
 
   label: {
+    ...tipografia.cardTitle,
     fontSize: 14,
-    fontWeight: 'bold',
     marginTop: 12,
     marginBottom: 4,
-    color: '#333333',
   },
 
   value: {
+    ...tipografia.body,
     fontSize: 16,
     lineHeight: 22,
-    color: '#000000',
+    color: colors.text,
   },
 
   status: {
     marginTop: 20,
     padding: 10,
-    backgroundColor: '#F0F0F0',
-    borderRadius: 8,
+    backgroundColor: colors.destaque,
+    borderRadius: radius.sm,
     alignSelf: 'flex-start',
   },
 
   statusText: {
     fontSize: 14,
-    fontWeight: 'bold',
-    color: '#000000',
+    fontWeight: '700',
+    color: colors.text,
   },
 
   acceptButton: {
+    ...componentes.BtnPrimario,
     minHeight: 55,
+    height: 55,
     paddingHorizontal: 15,
-    backgroundColor: '#000000',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: '#333333',
     marginBottom: 12,
   },
 
   acceptText: {
     color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 
   rejectButton: {
     height: 55,
     borderWidth: 1,
-    borderColor: '#000000',
-    borderRadius: 10,
+    borderColor: colors.text,
+    borderRadius: radius.sm,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: 'transparent',
   },
 
   rejectText: {
-    color: '#000000',
+    color: colors.text,
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 
   disabledButton: {
@@ -556,46 +559,43 @@ const styles = StyleSheet.create({
   },
 
   completedCard: {
+    ...componentes.cardDestaque,
     padding: 16,
-    backgroundColor: '#F0F0F0',
-    borderRadius: 10,
     marginTop: 5,
   },
 
   completedText: {
+    ...tipografia.body,
     fontSize: 15,
-    fontWeight: 'bold',
+    fontWeight: '700',
     textAlign: 'center',
-    color: '#000000',
+    color: colors.text,
   },
 
   loading: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
     paddingHorizontal: 30,
   },
 
   loadingText: {
+    ...tipografia.body,
     fontSize: 16,
     textAlign: 'center',
-    color: '#000000',
     marginTop: 12,
   },
 
   backButton: {
-    height: 50,
+    ...componentes.BtnPrimario,
     paddingHorizontal: 25,
-    backgroundColor: '#000000',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: '#333333',
     marginTop: 20,
   },
 
   backButtonText: {
     color: '#FFFFFF',
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 });

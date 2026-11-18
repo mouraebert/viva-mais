@@ -1,5 +1,11 @@
 
 import { API_URL } from '@/constants/api';
+import {
+  colors,
+  componentes,
+  espacamentos,
+  tipografia
+} from '@/constants/themes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -397,167 +403,148 @@ export default function HomeFamiliarScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
   },
 
   content: {
-    paddingHorizontal: 25,
+    paddingHorizontal: espacamentos.telaHorizontal,
     paddingTop: 55,
     paddingBottom: 40,
   },
 
   logo: {
+    ...tipografia.logo,
     fontSize: 32,
-    fontWeight: 'bold',
     marginBottom: 30,
   },
 
   greeting: {
     fontSize: 18,
+    color: colors.textSec,
     marginBottom: 5,
   },
 
   title: {
-    fontSize: 26,
-    fontWeight: 'bold',
+    ...tipografia.title,
     marginBottom: 25,
   },
 
   search: {
+    ...componentes.searchBar,
     height: 55,
-    borderWidth: 1,
-    borderColor: '#CCCCCC',
-    borderRadius: 12,
-    paddingHorizontal: 15,
     justifyContent: 'center',
     marginBottom: 30,
   },
 
   searchText: {
+    ...tipografia.body,
     fontSize: 16,
-    color: '#666666',
   },
 
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
+    ...tipografia.titleSecao,
     marginBottom: 15,
   },
 
   card: {
-    borderWidth: 1,
-    borderColor: '#DDDDDD',
-    borderRadius: 14,
-    padding: 20,
-    marginBottom: 15,
+    ...componentes.card,
+    marginBottom: espacamentos.cardGap,
   },
 
   cardTitle: {
+    ...tipografia.cardTitle,
     fontSize: 18,
-    fontWeight: 'bold',
     marginBottom: 8,
   },
 
   cardDescription: {
+    ...tipografia.body,
     fontSize: 15,
     lineHeight: 22,
   },
 
   emptyCard: {
-    backgroundColor: '#F5F5F5',
-    borderRadius: 14,
-    padding: 20,
+    ...componentes.cardDestaque,
   },
 
   emptyTitle: {
+    ...tipografia.cardTitle,
     fontSize: 17,
-    fontWeight: 'bold',
     marginBottom: 8,
   },
 
   emptyDescription: {
+    ...tipografia.body,
     fontSize: 14,
     lineHeight: 20,
   },
 
   appointmentCard: {
-    borderWidth: 1,
-    borderColor: '#DDDDDD',
-    borderRadius: 14,
-    padding: 20,
+    ...componentes.card,
     marginBottom: 15,
   },
 
   appointmentTitle: {
+    ...tipografia.cardTitle,
     fontSize: 19,
-    fontWeight: 'bold',
     marginBottom: 15,
   },
 
   appointmentInfo: {
+    ...tipografia.body,
     fontSize: 15,
     marginBottom: 8,
   },
 
   status: {
+    ...componentes.badgeConfirmado,
     marginTop: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    backgroundColor: '#F0F0F0',
-    borderRadius: 8,
-    alignSelf: 'flex-start',
   },
 
   statusText: {
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
+    color: colors.badgeConfirmText,
   },
 
   statusDescription: {
+    ...tipografia.body,
     fontSize: 14,
     lineHeight: 20,
     marginTop: 10,
   },
 
   button: {
-    height: 52,
-    backgroundColor: '#000000',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
+    ...componentes.BtnPrimario,
     marginTop: 15,
+    backgroundColor: '#17a044',
   },
 
   buttonText: {
+    ...tipografia.button,
+     fontSize: 14,
+    fontWeight: '700',
     color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: 'bold',
   },
 
   logoutButton: {
-    height: 55,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#000000',
-    justifyContent: 'center',
-    alignItems: 'center',
+    ...componentes.BtnBorda,
     marginTop: 25,
   },
 
   logoutButtonText: {
-    fontSize: 15,
-    fontWeight: 'bold',
-    color: '#000000',
+    ...tipografia.button,
   },
 
   loading: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
   },
 
   loadingText: {
+    ...tipografia.body,
     fontSize: 16,
   },
 });

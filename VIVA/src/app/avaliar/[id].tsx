@@ -1,5 +1,12 @@
 
 import { API_URL } from '@/constants/api';
+import {
+  colors,
+  componentes,
+  espacamentos,
+  radius,
+  tipografia,
+} from '@/constants/themes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -354,22 +361,22 @@ export default function AvaliarAtendimento() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F4F7F6',
+    backgroundColor: colors.background,
   },
   conteudo: {
-    padding: 20,
+    padding: espacamentos.telaHorizontal,
     paddingBottom: 40,
   },
   centralizado: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F4F7F6',
+    backgroundColor: colors.background,
     padding: 24,
   },
   textoCarregando: {
+    ...tipografia.body,
     marginTop: 12,
-    color: '#5E6B66',
     fontSize: 15,
   },
   botaoVoltar: {
@@ -378,60 +385,55 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   textoBotao: {
-    color: '#168B72',
+    ...tipografia.link,
     fontSize: 16,
-    fontWeight: '600',
   },
   titulo: {
+    ...tipografia.title,
     fontSize: 27,
-    fontWeight: 'bold',
-    color: '#173C32',
     marginBottom: 8,
   },
   subtitulo: {
+    ...tipografia.body,
     fontSize: 15,
     lineHeight: 22,
-    color: '#68756F',
     marginBottom: 22,
   },
   cartao: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    ...componentes.card,
+    borderRadius: radius.md,
     padding: 20,
     marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E5ECE8',
   },
   rotulo: {
-    color: '#75817B',
+    color: colors.textSec,
     fontSize: 13,
     marginBottom: 5,
   },
   nome: {
-    color: '#173C32',
+    ...tipografia.titleSecao,
     fontSize: 20,
-    fontWeight: 'bold',
     marginBottom: 18,
   },
   valor: {
-    color: '#173C32',
+    ...tipografia.body,
+    color: colors.text,
     fontSize: 16,
     fontWeight: '600',
   },
   status: {
-    color: '#168B72',
+    color: colors.badgeConfirmText,
     fontSize: 14,
     marginTop: 10,
     fontWeight: '600',
   },
   pergunta: {
-    color: '#173C32',
+    ...tipografia.titleSecao,
     fontSize: 18,
-    fontWeight: 'bold',
     marginBottom: 7,
   },
   instrucao: {
-    color: '#75817B',
+    ...tipografia.body,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -452,7 +454,7 @@ const styles = StyleSheet.create({
     color: '#F4B740',
   },
   notaTexto: {
-    color: '#52625A',
+    color: colors.textSec,
     fontSize: 14,
     textAlign: 'center',
     marginTop: 4,
@@ -460,26 +462,26 @@ const styles = StyleSheet.create({
   campoComentario: {
     minHeight: 125,
     borderWidth: 1,
-    borderColor: '#DCE5E0',
-    borderRadius: 12,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
     padding: 14,
     marginTop: 15,
     fontSize: 15,
-    color: '#173C32',
-    backgroundColor: '#FAFCFB',
+    color: colors.text,
+    backgroundColor: colors.fundoCard,
   },
   contador: {
-    color: '#89938D',
+    color: colors.textInat,
     fontSize: 12,
     textAlign: 'right',
     marginTop: 8,
   },
   botaoEnviar: {
-    backgroundColor: '#168B72',
+    ...componentes.BtnPrimario,
+    backgroundColor: '#333333',
     paddingVertical: 17,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderRadius: radius.sm,
+    height: 55,
     marginTop: 4,
   },
   botaoDesabilitado: {
@@ -488,7 +490,7 @@ const styles = StyleSheet.create({
   textoBotaoEnviar: {
     color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: 'bold',
+    fontWeight: '700',
     letterSpacing: 0.5,
   },
 });

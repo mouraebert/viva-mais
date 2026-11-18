@@ -1,5 +1,11 @@
 
 import { API_URL } from '@/constants/api';
+import {
+  colors,
+  componentes,
+  espacamentos,
+  tipografia,
+} from '@/constants/themes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import {
@@ -147,64 +153,62 @@ export default function TipoUsuarioScreen() {
 }
 
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
   },
 
   content: {
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: 30,
+    paddingHorizontal: espacamentos.telaHorizontal,
   },
 
   logo: {
+    ...tipografia.logo,
     fontSize: 36,
-    fontWeight: 'bold',
     textAlign: 'center',
     marginBottom: 35,
   },
 
   title: {
+    ...tipografia.title,
     fontSize: 26,
-    fontWeight: 'bold',
     marginBottom: 10,
   },
 
   description: {
+    ...tipografia.body,
     fontSize: 16,
     marginBottom: 30,
   },
 
   option: {
-    borderWidth: 1,
-    borderColor: '#CCCCCC',
-    borderRadius: 12,
+    ...componentes.card,
     padding: 20,
     marginBottom: 15,
   },
 
   optionTitle: {
+    ...tipografia.titleSecao,
     fontSize: 18,
-    fontWeight: 'bold',
     marginBottom: 8,
   },
 
   optionDescription: {
+    ...tipografia.body,
     fontSize: 15,
   },
 
   backButton: {
+    ...componentes.BtnBorda,
     height: 55,
-    justifyContent: 'center',
-    alignItems: 'center',
     marginTop: 10,
   },
 
   backButtonText: {
+    color: colors.text,
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
-
 });

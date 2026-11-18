@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VIVA+ | Mais autonomia. Mais companhia. Mais vida.</title>
+  <meta name="description" content="VIVA+ é um projeto acadêmico de plataforma digital para conectar pessoas que precisam de acompanhamento e companhia com acompanhantes disponíveis.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #2A9D8F;
+      --primary-dark: #21867A;
+      --primary-light: #E8F6F4;
+      --secondary: #264653;
+      --accent: #4ECDC4;
+      --bg: #FAFBFC;
+      --white: #FFFFFF;
+      --text: #1A2B3C;
+      --text-light: #5A6A7A;
+      --border: #E2E8F0;
+      --shadow: 0 4px 20px rgba(38, 70, 83, 0.08);
+      --shadow-hover: 0 8px 30px rgba(38, 70, 83, 0.12);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --transition: 0.3s ease;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      transition: var(--transition);
+    }
+
+    .header.scrolled {
+      box-shadow: var(--shadow);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 72px;
+    }
+
+    .logo {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: -0.5px;
+    }
+
+    .logo span {
+      color: var(--secondary);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 28px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text-light);
+      transition: color var(--transition);
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      color: var(--primary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 24px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 50px;
+      border: none;
+      cursor: pointer;
+      transition: all var(--transition);
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(42, 157, 143, 0.35);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--primary);
+      border: 2px solid var(--primary);
+    }
+
+    .btn-outline:hover {
+      background: var(--primary-light);
+      transform: translateY(-1px);
+    }
+
+    .btn-white {
+      background: white;
+      color: var(--primary);
+    }
+
+    .btn-white:hover {
+      background: var(--primary-light);
+      transform: translateY(-1px);
+    }
+
+    .menu-toggle {
+      display: none;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 8px;
+    }
+
+    .menu-toggle span {
+      display: block;
+      width: 24px;
+      height: 2px;
+      background: var(--secondary);
+      margin: 6px 0;
+      transition: var(--transition);
+      border-radius: 2px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 140px 0 80px;
+      background: linear-gradient(160deg, #E8F6F4 0%, #F0F7FA 50%, #FAFBFC 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -20%;
+      right: -10%;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(42, 157, 143, 0.12) 0%, transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: center;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 50px;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      font-size: 3.5rem;
+      font-weight: 700;
+      color: var(--secondary);
+      letter-spacing: -1.5px;
+      line-height: 1.1;
+      margin-bottom: 12px;
+    }
+
+    .hero .slogan {
+      font-size: 1.35rem;
+      font-weight: 500;
+      color: var(--primary);
+      margin-bottom: 24px;
+    }
+
+    .hero-text {
+      font-size: 1.1rem;
+      color: var(--text-light);
+      margin-bottom: 36px;
+      max-width: 480px;
+    }
+
+    .hero-buttons {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .hero-visual {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .hero-card {
+      background: white;
+      border-radius: 24px;
+      box-shadow: var(--shadow-hover);
+      padding: 32px;
+      width: 100%;
+      max-width: 420px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 6px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+    }
+
+    .hero-illustration {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 20px 0;
+    }
+
+    .hero-icon-group {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .hero-icon {
+      width: 64px;
+      height: 64px;
+      background: var(--primary-light);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+    }
+
+    .hero-card-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--secondary);
+      text-align: center;
+    }
+
+    .hero-card-desc {
+      font-size: 0.9rem;
+      color: var(--text-light);
+      text-align: center;
+    }
+
+    /* Sections common */
+    section {
+      padding: 90px 0;
+    }
+
+    .section-header {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 56px;
+    }
+
+    .section-header h2 {
+      font-size: 2.1rem;
+      font-weight: 700;
+      color: var(--secondary);
+      letter-spacing: -0.5px;
+      margin-bottom: 16px;
+    }
+
+    .section-header p {
+      font-size: 1.1rem;
+      color: var(--text-light);
+    }
+
+    .section-label {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 12px;
+    }
+
+    /* About */
+    .about {
+      background: var(--white);
+    }
+
+    .about-text {
+      max-width: 720px;
+      margin: 0 auto 48px;
+      text-align: center;
+    }
+
+    .about-text p {
+      font-size: 1.1rem;
+      color: var(--text-light);
+      margin-bottom: 16px;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 32px 28px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      transition: all var(--transition);
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .card-icon {
+      width: 52px;
+      height: 52px;
+      background: var(--primary-light);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      margin-bottom: 20px;
+      color: var(--primary);
+    }
+
+    .card h3 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--secondary);
+      margin-bottom: 10px;
+    }
+
+    .card p {
+      font-size: 0.95rem;
+      color: var(--text-light);
+    }
+
+    /* Problem */
+    .problem {
+      background: var(--bg);
+    }
+
+    .problem-content {
+      max-width: 720px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .problem-content p {
+      font-size: 1.1rem;
+      color: var(--text-light);
+      margin-bottom: 16px;
+    }
+
+    /* Público */
+    .publico {
+      background: var(--white);
+    }
+
+    .publico-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+    }
+
+    .publico-card {
+      background: var(--bg);
+      border-radius: var(--radius);
+      padding: 40px 36px;
+      border: 1px solid var(--border);
+      transition: all var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .publico-card:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow);
+    }
+
+    .publico-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 5px;
+      height: 100%;
+      background: var(--primary);
+    }
+
+    .publico-card .card-icon {
+      background: white;
+      box-shadow: var(--shadow);
+    }
+
+    .publico-card h3 {
+      font-size: 1.35rem;
+      margin-bottom: 12px;
+    }
+
+    /* Como funciona */
+    .como-funciona {
+      background: linear-gradient(180deg, var(--bg) 0%, var(--white) 100%);
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px;
+      position: relative;
+    }
+
+    .steps::before {
+      content: '';
+      position: absolute;
+      top: 48px;
+      left: 15%;
+      right: 15%;
+      height: 2px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      z-index: 0;
+      opacity: 0.3;
+    }
+
+    .step {
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .step-number {
+      width: 96px;
+      height: 96px;
+      background: white;
+      border: 3px solid var(--primary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 24px;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--primary);
+      box-shadow: var(--shadow);
+    }
+
+    .step h3 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--secondary);
+      margin-bottom: 10px;
+    }
+
+    .step p {
+      font-size: 0.95rem;
+      color: var(--text-light);
+      max-width: 260px;
+      margin: 0 auto;
+    }
+
+    /* Serviços */
+    .servicos {
+      background: var(--white);
+    }
+
+    .servicos-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .servico-card {
+      background: var(--bg);
+      border-radius: var(--radius);
+      padding: 36px 28px;
+      text-align: center;
+      border: 1px solid var(--border);
+      transition: all var(--transition);
+    }
+
+    .servico-card:hover {
+      background: white;
+      box-shadow: var(--shadow-hover);
+      transform: translateY(-4px);
+    }
+
+    .servico-card .card-icon {
+      margin: 0 auto 20px;
+    }
+
+    /* Funcionalidades */
+    .funcionalidades {
+      background: var(--bg);
+    }
+
+    .func-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .func-card {
+      background: white;
+      border-radius: var(--radius-sm);
+      padding: 24px 22px;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      border: 1px solid var(--border);
+      transition: all var(--transition);
+    }
+
+    .func-card:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow);
+    }
+
+    .func-icon {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      background: var(--primary-light);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      color: var(--primary);
+    }
+
+    .func-card h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--secondary);
+    }
+
+    /* Equipe */
+    .equipe {
+      background: var(--white);
+    }
+
+    .equipe-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+    }
+
+    .membro {
+      background: var(--bg);
+      border-radius: var(--radius);
+      padding: 32px 24px;
+      text-align: center;
+      border: 1px solid var(--border);
+      transition: all var(--transition);
+    }
+
+    .membro:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow);
+    }
+
+    .membro-avatar {
+      width: 88px;
+      height: 88px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: white;
+    }
+
+    .membro h3 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--secondary);
+      margin-bottom: 6px;
+    }
+
+    .membro .role {
+      font-size: 0.9rem;
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    /* Governança */
+    .governanca {
+      background: var(--bg);
+    }
+
+    .gov-intro {
+      max-width: 680px;
+      margin: 0 auto 48px;
+      text-align: center;
+      font-size: 1.1rem;
+      color: var(--text-light);
+    }
+
+    .gov-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+    }
+
+    .gov-card {
+      background: white;
+      border-radius: var(--radius);
+      padding: 28px 26px;
+      border: 1px solid var(--border);
+      transition: all var(--transition);
+    }
+
+    .gov-card:hover {
+      box-shadow: var(--shadow);
+    }
+
+    .gov-card h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .gov-card p {
+      font-size: 0.95rem;
+      color: var(--text-light);
+    }
+
+    .gov-full {
+      grid-column: 1 / -1;
+    }
+
+    /* Tecnologia */
+    .tecnologia {
+      background: var(--white);
+    }
+
+    .tech-content {
+      max-width: 680px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .tech-content p {
+      font-size: 1.1rem;
+      color: var(--text-light);
+      margin-bottom: 40px;
+    }
+
+    .tech-badges {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .tech-badge {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      min-width: 140px;
+    }
+
+    .tech-badge-icon {
+      font-size: 2rem;
+    }
+
+    .tech-badge span {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--secondary);
+    }
+
+    /* Objetivo */
+    .objetivo {
+      background: linear-gradient(160deg, var(--primary-light) 0%, #E0F2F1 100%);
+      padding: 80px 0;
+    }
+
+    .objetivo-content {
+      max-width: 700px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .objetivo-content h2 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--secondary);
+      margin-bottom: 20px;
+    }
+
+    .objetivo-content p {
+      font-size: 1.15rem;
+      color: var(--text-light);
+    }
+
+    /* CTA Final */
+    .cta-final {
+      background: linear-gradient(135deg, var(--secondary) 0%, #1A3A4A 100%);
+      padding: 90px 0;
+      text-align: center;
+      color: white;
+    }
+
+    .cta-final h2 {
+      font-size: 2.8rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      letter-spacing: -1px;
+    }
+
+    .cta-final p {
+      font-size: 1.3rem;
+      opacity: 0.9;
+      margin-bottom: 36px;
+    }
+
+    /* Footer */
+    .footer {
+      background: var(--secondary);
+      color: rgba(255, 255, 255, 0.85);
+      padding: 60px 0 30px;
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 40px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+    }
+
+    .footer-brand .logo {
+      color: white;
+      margin-bottom: 12px;
+    }
+
+    .footer-brand p {
+      font-size: 0.95rem;
+      opacity: 0.8;
+      max-width: 280px;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 28px;
+      flex-wrap: wrap;
+      list-style: none;
+    }
+
+    .footer-links a {
+      font-size: 0.95rem;
+      opacity: 0.8;
+      transition: opacity var(--transition);
+    }
+
+    .footer-links a:hover {
+      opacity: 1;
+      color: var(--accent);
+    }
+
+    .footer-bottom {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 24px;
+      text-align: center;
+      font-size: 0.9rem;
+      opacity: 0.7;
+    }
+
+    /* Mobile menu */
+    .mobile-menu {
+      display: none;
+      position: fixed;
+      top: 72px;
+      left: 0;
+      right: 0;
+      background: white;
+      border-bottom: 1px solid var(--border);
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+      z-index: 999;
+    }
+
+    .mobile-menu.open {
+      display: block;
+    }
+
+    .mobile-menu ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .mobile-menu a {
+      font-size: 1.05rem;
+      font-weight: 500;
+      color: var(--text);
+      display: block;
+      padding: 8px 0;
+    }
+
+    .mobile-menu .btn {
+      width: 100%;
+      margin-top: 12px;
+    }
+
+
+    /* Novas funcionalidades JavaScript - atividade */
+    .novos-recursos { padding: 80px 0; background: #F0F7FA; }
+    .faq-list { max-width: 850px; margin: 0 auto; display: grid; gap: 12px; }
+    .faq-item { background: #fff; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+    .faq-question { width: 100%; border: 0; background: transparent; padding: 20px 22px; display: flex; justify-content: space-between; gap: 18px; text-align: left; color: var(--secondary); font: inherit; font-weight: 600; cursor: pointer; }
+    .faq-question span:last-child { color: var(--primary); font-size: 1.25rem; }
+    .faq-answer { padding: 0 22px 20px; color: var(--text-light); }
+    .faq-answer[hidden] { display: none; }
+    .form-area { max-width: 760px; margin: 36px auto 0; padding: 28px; background: #fff; border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .form-field { display: flex; flex-direction: column; gap: 7px; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { font-weight: 600; color: var(--secondary); }
+    .form-field input, .form-field textarea { width: 100%; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 9px; font: inherit; color: var(--text); }
+    .form-field input:focus, .form-field textarea:focus { outline: 3px solid rgba(42,157,143,.18); border-color: var(--primary); }
+    .form-message { margin-top: 14px; font-weight: 600; min-height: 24px; }
+    .form-message.success { color: #16734B; } .form-message.error { color: #B42318; }
+    .accessibility-tools { position: fixed; right: 16px; bottom: 16px; z-index: 1100; display: flex; gap: 6px; padding: 8px; background: #fff; border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+    .accessibility-tools button { min-width: 38px; min-height: 38px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--secondary); font-weight: 700; cursor: pointer; }
+    body.high-contrast { background: #000; color: #fff; --text: #fff; --text-light: #f1f1f1; --secondary: #fff; --border: #fff; --bg: #000; }
+    body.high-contrast section, body.high-contrast .header, body.high-contrast .footer, body.high-contrast .card, body.high-contrast .faq-item, body.high-contrast .form-area { background: #000 !important; color: #fff !important; border-color: #fff !important; }
+    body.high-contrast p, body.high-contrast h1, body.high-contrast h2, body.high-contrast h3, body.high-contrast a, body.high-contrast label { color: #fff !important; }
+    body.high-contrast .btn-primary { background: #ff0 !important; color: #000 !important; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } .form-field.full { grid-column: auto; } .form-area { padding: 20px; } .accessibility-tools { right: 8px; bottom: 8px; } }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 48px;
+      }
+
+      .hero h1 {
+        font-size: 2.8rem;
+      }
+
+      .hero-visual {
+        order: -1;
+      }
+
+      .cards-grid,
+      .servicos-grid,
+      .func-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .steps {
+        grid-template-columns: 1fr;
+        gap: 40px;
+      }
+
+      .steps::before {
+        display: none;
+      }
+
+      .equipe-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .menu-toggle {
+        display: block;
+      }
+
+      .header .btn {
+        display: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hero {
+        padding: 120px 0 60px;
+      }
+
+      .hero h1 {
+        font-size: 2.4rem;
+      }
+
+      .hero .slogan {
+        font-size: 1.15rem;
+      }
+
+      section {
+        padding: 70px 0;
+      }
+
+      .section-header h2 {
+        font-size: 1.75rem;
+      }
+
+      .cards-grid,
+      .servicos-grid,
+      .func-grid,
+      .publico-grid,
+      .gov-grid,
+      .equipe-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .cta-final h2 {
+        font-size: 2.2rem;
+      }
+
+      .footer-inner {
+        flex-direction: column;
+      }
+
+      .hero-buttons {
+        flex-direction: column;
+      }
+
+      .hero-buttons .btn {
+        width: 100%;
+      }
+    }
+
+    /* Animations */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .fade-in.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header" id="header">
+    <div class="container header-inner">
+      <a href="#inicio" class="logo">VIVA<span>+</span></a>
+      <nav class="nav">
+        <ul class="nav-links">
+          <li><a href="#inicio">Início</a></li>
+          <li><a href="#sobre">Sobre</a></li>
+          <li><a href="#publico">Público-alvo</a></li>
+          <li><a href="#como-funciona">Como funciona</a></li>
+          <li><a href="#equipe">Equipe</a></li>
+          <li><a href="#governanca">Governança</a></li>
+        </ul>
+        <a href="#sobre" class="btn btn-primary">Conheça o projeto</a>
+      </nav>
+      <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Menu -->
+  <div class="mobile-menu" id="mobileMenu">
+    <ul>
+      <li><a href="#inicio">Início</a></li>
+      <li><a href="#sobre">Sobre</a></li>
+      <li><a href="#publico">Público-alvo</a></li>
+      <li><a href="#como-funciona">Como funciona</a></li>
+      <li><a href="#equipe">Equipe</a></li>
+      <li><a href="#governanca">Governança</a></li>
+    </ul>
+    <a href="#sobre" class="btn btn-primary">Conheça o projeto</a>
+  </div>
+
+  <!-- Hero -->
+  <section class="hero" id="inicio">
+    <div class="container">
+      <div class="hero-grid">
+        <div class="hero-content fade-in">
+          <span class="hero-badge">Projeto Acadêmico</span>
+          <h1>VIVA+</h1>
+          <p class="slogan">Mais autonomia. Mais companhia. Mais vida.</p>
+          <p class="hero-text">
+            O VIVA+ é uma proposta de plataforma digital criada para facilitar a conexão entre pessoas que precisam de acompanhamento e companhia e acompanhantes disponíveis para oferecer esse tipo de atendimento.
+          </p>
+          <div class="hero-buttons">
+            <a href="#sobre" class="btn btn-primary">Conheça o projeto</a>
+            <a href="#como-funciona" class="btn btn-outline">Como funciona</a>
+          </div>
+        </div>
+        <div class="hero-visual fade-in">
+          <div class="hero-card">
+            <div class="hero-illustration">
+              <div class="hero-icon-group">
+                <div class="hero-icon">🤝</div>
+                <div class="hero-icon">💙</div>
+                <div class="hero-icon">📱</div>
+              </div>
+              <p class="hero-card-title">Conexão • Cuidado • Tecnologia</p>
+              <p class="hero-card-desc">Uma ponte digital entre quem precisa e quem pode ajudar</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sobre -->
+  <section class="about" id="sobre">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-label">Conheça</span>
+        <h2>Sobre o projeto</h2>
+      </div>
+      <div class="about-text fade-in">
+        <p>
+          O VIVA+ surgiu a partir da identificação da necessidade de facilitar a busca por pessoas que possam oferecer acompanhamento e companhia em diferentes situações do cotidiano.
+        </p>
+        <p>
+          Por meio da plataforma, familiares ou responsáveis podem encontrar acompanhantes e solicitar atendimentos, enquanto acompanhantes podem oferecer seus serviços e gerenciar seus atendimentos.
+        </p>
+      </div>
+      <div class="cards-grid">
+        <div class="card fade-in">
+          <div class="card-icon">✨</div>
+          <h3>Facilidade</h3>
+          <p>Uma forma simples e prática de encontrar e solicitar acompanhamento quando for necessário.</p>
+        </div>
+        <div class="card fade-in">
+          <div class="card-icon">🔗</div>
+          <h3>Conexão</h3>
+          <p>Reúne em um só lugar quem precisa de companhia e quem está disponível para oferecer esse suporte.</p>
+        </div>
+        <div class="card fade-in">
+          <div class="card-icon">🌱</div>
+          <h3>Autonomia</h3>
+          <p>Promove mais independência e qualidade de vida por meio do acesso facilitado a acompanhantes.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Problema -->
+  <section class="problem" id="problema">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-label">Contexto</span>
+        <h2>Qual problema queremos solucionar?</h2>
+      </div>
+      <div class="problem-content fade-in">
+        <p>
+          Encontrar uma pessoa disponível e adequada para acompanhar alguém em consultas, exames, compromissos ou atividades do cotidiano pode ser uma tarefa difícil para familiares e responsáveis.
+        </p>
+        <p>
+          O VIVA+ busca centralizar essa conexão em uma plataforma digital simples, facilitando a busca, a solicitação e o gerenciamento dos atendimentos.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Público-alvo -->
+  <section class="publico" id="publico">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-label">Público</span>
+        <h2>Para quem é o VIVA+?</h2>
+      </div>
+      <div class="publico-grid">
+        <div class="publico-card fade-in">
+          <div class="card-icon">👨‍👩‍👧</div>
+          <h3>Familiares / Responsáveis</h3>
+          <p>
+            Pessoas que precisam encontrar e solicitar acompanhantes para auxiliar alguém em compromissos, atividades e momentos que necessitem de companhia.
+          </p>
+        </div>
+        <div class="publico-card fade-in">
+          <div class="card-icon">🙋</div>
+          <h3>Acompanhantes</h3>
+          <p>
+            Pessoas interessadas em oferecer serviços de acompanhamento e gerenciar solicitações de atendimento por meio da plataforma.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Como funciona -->
+  <section class="como-funciona" id="como-funciona">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-label">Processo</span>
+        <h2>Como funciona?</h2>
+      </div>
+      <div class="steps">
+        <div class="step fade-in">
+          <div class="step-number">01</div>
+          <h3>Encontre</h3>
+          <p>O familiar ou responsável pesquisa acompanhantes disponíveis.</p>
+        </div>
+        <div class="step fade-in">
+          <div class="step-number">02</div>
+          <h3>Escolha</h3>
+          <p>O usuário visualiza informações do acompanhante e escolhe uma opção adequada.</p>
+        </div>
+        <div class="step fade-in">
+          <div class="step-number">03</div>
+          <h3>Solicite</h3>
+          <p>O atendimento é solicitado e passa a ser acompanhado pela plataforma.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Serviços -->
+  <section class="servicos" id="servicos">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-label">Atendimento</span>
+        <h2>Tipos de acompanhamento</h2>
+      </div>
+      <div class="servicos-grid">
+        <div class="servico-card fade-in">
+          <div class="card-icon">🏥</div>
+          <h3>Acompanhamento</h3>
+          <p>Consultas, exames e compromissos.</p>
+        </div>
+        <div class="servico-card fade-in">
+          <div class="card-icon">💬</div>
+          <h3>Companhia</h3>
+          <p>Conversas, passeios e atividades.</p>
+        </div>
+        <div class="servico-card fade-in">
+          <div class="card-icon">🏠</div>
+          <h3>Auxílio em tarefas</h3>
+          <p>Auxílio em atividades e tarefas do cotidiano.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Funcionalidades -->
+  <section class="funcionalidades" id="funcionalidades">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-label">Recursos</span>
+        <h2>Principais funcionalidades</h2>
+      </div>
+      <div class="func-grid">
+        <div class="func-card fade-in">
+          <div class="func-icon">🔍</div>
+          <h3>Busca de acompanhantes</h3>
+        </div>
+        <div class="func-card fade-in">
+          <div class="func-icon">👤</div>
+          <h3>Visualização de informações dos acompanhantes</h3>
+        </div>
+        <div class="func-card fade-in">
+          <div class="func-icon">📋</div>
+          <h3>Solicitação de atendimento</h3>
+        </div>
+        <div class="func-card fade-in">
+          <div class="func-icon">📊</div>
+          <h3>Gerenciamento de solicitações</h3>
+        </div>
+        <div class="func-card fade-in">
+          <div class="func-icon">👨‍👩‍👧</div>
+          <h3>Área para familiares/responsáveis</h3>
+        </div>
+        <div class="func-card fade-in">
+          <div class="func-icon">🙋</div>
+          <h3>Área para acompanhantes</h3>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Equipe -->
+  <section class="equipe" id="equipe">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-label">Time</span>
+        <h2>Equipe do projeto</h2>
+        <p>Conheça os responsáveis pelo desenvolvimento do VIVA+.</p>
+      </div>
+      <div class="equipe-grid">
+        <div class="membro fade-in">
+          <div class="membro-avatar">E</div>
+          <h3>Ebert</h3>
+          <p class="role">Gerente do Projeto / Product Owner</p>
+        </div>
+        <div class="membro fade-in">
+          <div class="membro-avatar">L</div>
+          <h3>Lucas</h3>
+          <p class="role">Scrum Master</p>
+        </div>
+        <div class="membro fade-in">
+          <div class="membro-avatar">A</div>
+          <h3>Anthony</h3>
+          <p class="role">Desenvolvedor / Membro da equipe</p>
+        </div>
+        <div class="membro fade-in">
+          <div class="membro-avatar">L</div>
+          <h3>Luanna</h3>
+          <p class="role">Desenvolvedora / Membro da equipe</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Governança -->
+  <section class="governanca" id="governanca">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-label">Organização</span>
+        <h2>Política de Governança</h2>
+      </div>
+      <p class="gov-intro fade-in">
+        O VIVA+ adota uma estrutura de governança baseada em organização, transparência e acompanhamento contínuo das atividades do projeto.
+      </p>
+      <div class="gov-grid">
+        <div class="gov-card fade-in">
+          <h3>📐 Metodologia</h3>
+          <p>Utilização da metodologia Scrum para organização e acompanhamento do desenvolvimento.</p>
+        </div>
+        <div class="gov-card fade-in">
+          <h3>👥 Responsabilidades</h3>
+          <p>Cada integrante possui responsabilidades definidas dentro da equipe e acompanha as atividades atribuídas.</p>
+        </div>
+        <div class="gov-card fade-in">
+          <h3>📌 Acompanhamento</h3>
+          <p>As tarefas são organizadas e acompanhadas utilizando o GitHub Projects.</p>
+        </div>
+        <div class="gov-card fade-in">
+          <h3>💬 Tomada de decisões</h3>
+          <p>As decisões relacionadas ao projeto são discutidas pela equipe, considerando os objetivos definidos e as necessidades do produto.</p>
+        </div>
+        <div class="gov-card gov-full fade-in">
+          <h3>📝 Controle de alterações</h3>
+          <p>Alterações relevantes no projeto devem ser discutidas pela equipe e registradas durante o acompanhamento do desenvolvimento.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tecnologia -->
+  <section class="tecnologia" id="tecnologia">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-label">Desenvolvimento</span>
+        <h2>Tecnologia e desenvolvimento</h2>
+      </div>
+      <div class="tech-content fade-in">
+        <p>
+          O VIVA+ está sendo desenvolvido como uma aplicação mobile utilizando tecnologias modernas de desenvolvimento de software.
+        </p>
+        <div class="tech-badges">
+          <div class="tech-badge">
+            <div class="tech-badge-icon">📱</div>
+            <span>Aplicação Mobile</span>
+          </div>
+          <div class="tech-badge">
+            <div class="tech-badge-icon">⚙️</div>
+            <span>Desenvolvimento Moderno</span>
+          </div>
+          <div class="tech-badge">
+            <div class="tech-badge-icon">🔄</div>
+            <span>Metodologia Ágil</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Objetivo -->
+  <section class="objetivo" id="objetivo">
+    <div class="container">
+      <div class="objetivo-content fade-in">
+        <h2>Nosso objetivo</h2>
+        <p>
+          Desenvolver uma solução digital simples e acessível que facilite a conexão entre pessoas que precisam de acompanhamento e profissionais ou pessoas disponíveis para oferecer esse serviço.
+        </p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Novos recursos: FAQ e formulário com validação -->
+  <section class="novos-recursos" id="duvidas">
+    <div class="container">
+      <div class="section-header fade-in">
+        <span class="section-label">Ajuda</span>
+        <h2>Perguntas frequentes</h2>
+        <p>Confira algumas informações sobre a proposta do VIVA+.</p>
+      </div>
+      <div class="faq-list">
+        <article class="faq-item fade-in">
+          <button class="faq-question" type="button" aria-expanded="false" aria-controls="faq-answer-1">
+            <span>O que é o VIVA+?</span><span aria-hidden="true">+</span>
+          </button>
+          <div class="faq-answer" id="faq-answer-1" hidden><p>É uma proposta de plataforma digital para conectar familiares ou responsáveis a pessoas disponíveis para oferecer acompanhamento e companhia.</p></div>
+        </article>
+        <article class="faq-item fade-in">
+          <button class="faq-question" type="button" aria-expanded="false" aria-controls="faq-answer-2">
+            <span>Quem pode utilizar a plataforma?</span><span aria-hidden="true">+</span>
+          </button>
+          <div class="faq-answer" id="faq-answer-2" hidden><p>A proposta contempla familiares ou responsáveis que buscam acompanhamento e pessoas interessadas em oferecer esse serviço.</p></div>
+        </article>
+        <article class="faq-item fade-in">
+          <button class="faq-question" type="button" aria-expanded="false" aria-controls="faq-answer-3">
+            <span>Quais tipos de acompanhamento são considerados?</span><span aria-hidden="true">+</span>
+          </button>
+          <div class="faq-answer" id="faq-answer-3" hidden><p>Acompanhamento em consultas e exames, companhia em passeios e auxílio em tarefas do cotidiano.</p></div>
+        </article>
+      </div>
+
+      <div class="section-header fade-in" style="margin-top:64px">
+        <span class="section-label">Contato demonstrativo</span>
+        <h2>Fale com a equipe</h2>
+        <p>Preencha os campos para testar a validação do formulário. Esta demonstração não envia dados a um servidor.</p>
+      </div>
+      <form class="form-area fade-in" id="contactForm" novalidate>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="contactName">Nome</label>
+            <input id="contactName" name="name" type="text" autocomplete="name" required minlength="3" placeholder="Seu nome">
+          </div>
+          <div class="form-field">
+            <label for="contactEmail">E-mail</label>
+            <input id="contactEmail" name="email" type="email" autocomplete="email" required placeholder="voce@exemplo.com">
+          </div>
+          <div class="form-field full">
+            <label for="contactMessage">Mensagem</label>
+            <textarea id="contactMessage" name="message" rows="4" required minlength="10" placeholder="Escreva sua mensagem (mínimo de 10 caracteres)"></textarea>
+          </div>
+          <div class="form-field full">
+            <button class="btn btn-primary" type="submit">Validar formulário</button>
+          </div>
+        </div>
+        <p class="form-message" id="formMessage" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- CTA Final -->
+  <section class="cta-final" id="cta">
+    <div class="container fade-in">
+      <h2>VIVA+</h2>
+      <p>Mais autonomia. Mais companhia. Mais vida.</p>
+      <a href="#sobre" class="btn btn-white">Conheça o projeto</a>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <div class="logo">VIVA<span>+</span></div>
+          <p>Projeto acadêmico — Mais autonomia. Mais companhia. Mais vida.</p>
+        </div>
+        <ul class="footer-links">
+          <li><a href="#inicio">Início</a></li>
+          <li><a href="#sobre">Sobre</a></li>
+          <li><a href="#publico">Público-alvo</a></li>
+          <li><a href="#como-funciona">Como funciona</a></li>
+          <li><a href="#equipe">Equipe</a></li>
+          <li><a href="#governanca">Governança</a></li>
+        </ul>
+      </div>
+      <div class="footer-bottom">
+        <p>VIVA+ — Projeto acadêmico em desenvolvimento</p>
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- Controles de acessibilidade: aumentar/diminuir texto e contraste -->
+  <div class="accessibility-tools" role="group" aria-label="Ferramentas de acessibilidade">
+    <button type="button" id="decreaseText" aria-label="Diminuir texto" title="Diminuir texto">A−</button>
+    <button type="button" id="increaseText" aria-label="Aumentar texto" title="Aumentar texto">A+</button>
+    <button type="button" id="toggleContrast" aria-pressed="false" aria-label="Alternar alto contraste" title="Alternar alto contraste">◐</button>
+  </div>
+
+  <script>
+    // Header scroll effect
+    const header = document.getElementById('header');
+    window.addEventListener('scroll', () => {
+      header.classList.toggle('scrolled', window.scrollY > 20);
+    });
+
+    // Mobile menu
+    const menuToggle = document.getElementById('menuToggle');
+    const mobileMenu = document.getElementById('mobileMenu');
+    menuToggle.addEventListener('click', () => {
+      const isOpen = mobileMenu.classList.toggle('open');
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    // Close mobile menu on link click
+    mobileMenu.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => {
+        mobileMenu.classList.remove('open');
+      menuToggle.setAttribute('aria-expanded', 'false');
+      });
+    });
+
+    // Fade-in on scroll
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+
+    // NOVA FUNCIONALIDADE 1: FAQ interativo com estado acessível
+    document.querySelectorAll('.faq-question').forEach((button) => {
+      button.addEventListener('click', () => {
+        const answer = document.getElementById(button.getAttribute('aria-controls'));
+        const isExpanded = button.getAttribute('aria-expanded') === 'true';
+        button.setAttribute('aria-expanded', String(!isExpanded));
+        answer.hidden = isExpanded;
+        button.querySelector('span:last-child').textContent = isExpanded ? '+' : '−';
+      });
+    });
+
+    // NOVA FUNCIONALIDADE 2: validação do formulário (sem envio de dados)
+    const contactForm = document.getElementById('contactForm');
+    const formMessage = document.getElementById('formMessage');
+    contactForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const name = document.getElementById('contactName').value.trim();
+      const email = document.getElementById('contactEmail').value.trim();
+      const message = document.getElementById('contactMessage').value.trim();
+      const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      let errors = [];
+      if (name.length < 3) errors.push('informe um nome com pelo menos 3 caracteres');
+      if (!validEmail) errors.push('informe um e-mail válido');
+      if (message.length < 10) errors.push('escreva uma mensagem com pelo menos 10 caracteres');
+      formMessage.className = 'form-message ' + (errors.length ? 'error' : 'success');
+      formMessage.textContent = errors.length
+        ? 'Não foi possível validar: ' + errors.join('; ') + '.'
+        : 'Formulário validado com sucesso! (Demonstração: nenhum dado foi enviado.)';
+    });
+
+    // NOVA FUNCIONALIDADE 3: controles de acessibilidade
+    let textScale = 100;
+    document.getElementById('increaseText').addEventListener('click', () => {
+      textScale = Math.min(130, textScale + 10);
+      document.documentElement.style.fontSize = textScale + '%';
+    });
+    document.getElementById('decreaseText').addEventListener('click', () => {
+      textScale = Math.max(80, textScale - 10);
+      document.documentElement.style.fontSize = textScale + '%';
+    });
+    document.getElementById('toggleContrast').addEventListener('click', (event) => {
+      const enabled = document.body.classList.toggle('high-contrast');
+      event.currentTarget.setAttribute('aria-pressed', String(enabled));
+    });
+
+    // Active nav link
+    const sections = document.querySelectorAll('section[id]');
+    window.addEventListener('scroll', () => {
+      let current = '';
+      sections.forEach(section => {
+        const top = section.offsetTop - 100;
+        if (window.scrollY >= top) current = section.getAttribute('id');
+      });
+      document.querySelectorAll('.nav-links a').forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('href') === '#' + current) {
+          link.classList.add('active');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

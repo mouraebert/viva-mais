@@ -1,5 +1,12 @@
 
 import { API_URL } from '@/constants/api';
+import {
+  colors,
+  componentes,
+  espacamentos,
+  radius,
+  tipografia,
+} from '@/constants/themes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -492,16 +499,17 @@ export default function AcompanhantePerfilScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
   },
 
   content: {
-    paddingHorizontal: 25,
+    paddingHorizontal: espacamentos.telaHorizontal,
     paddingTop: 55,
     paddingBottom: 40,
   },
 
   back: {
+    ...tipografia.link,
     fontSize: 16,
     marginBottom: 30,
   },
@@ -509,8 +517,8 @@ const styles = StyleSheet.create({
   avatar: {
     width: 100,
     height: 100,
-    borderRadius: 50,
-    backgroundColor: '#EEEEEE',
+    borderRadius: radius.full,
+    backgroundColor: colors.destaque,
     justifyContent: 'center',
     alignItems: 'center',
     alignSelf: 'center',
@@ -519,61 +527,65 @@ const styles = StyleSheet.create({
 
   avatarText: {
     fontSize: 40,
-    fontWeight: 'bold',
+    fontWeight: '700',
+    color: colors.text,
   },
 
   name: {
+    ...tipografia.title,
     fontSize: 28,
-    fontWeight: 'bold',
     textAlign: 'center',
     marginBottom: 8,
   },
 
   rating: {
     fontSize: 17,
-    fontWeight: 'bold',
+    fontWeight: '700',
+    color: colors.badgeConfirmText,
     textAlign: 'center',
     marginBottom: 30,
   },
 
   card: {
-    borderWidth: 1,
-    borderColor: '#DDDDDD',
-    borderRadius: 12,
+    ...componentes.card,
     padding: 18,
-    marginBottom: 12,
+    marginBottom: espacamentos.cardGap,
   },
 
   label: {
+    ...tipografia.cardTitle,
     fontSize: 14,
-    fontWeight: 'bold',
     marginBottom: 6,
   },
 
   value: {
+    ...tipografia.body,
     fontSize: 16,
+    color: colors.text,
   },
 
   price: {
     fontSize: 20,
-    fontWeight: 'bold',
+    fontWeight: '700',
+    color: colors.badgeConfirmText,
   },
 
   formTitle: {
+    ...tipografia.titleSecao,
     fontSize: 22,
-    fontWeight: 'bold',
     marginTop: 25,
     marginBottom: 8,
   },
 
   formDescription: {
+    ...tipografia.body,
     fontSize: 15,
     marginBottom: 20,
   },
 
   inputLabel: {
+    ...tipografia.cardTitle,
     fontSize: 14,
-    fontWeight: 'bold',
     marginBottom: 6,
     marginTop: 10,
   },
@@ -581,11 +593,12 @@ const styles = StyleSheet.create({
   input: {
     height: 52,
     borderWidth: 1,
-    borderColor: '#CCCCCC',
-    borderRadius: 10,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
     paddingHorizontal: 15,
     fontSize: 16,
-    backgroundColor: '#FFFFFF',
+    color: colors.text,
+    backgroundColor: colors.fundoCard,
   },
 
   observacao: {
@@ -595,12 +608,9 @@ const styles = StyleSheet.create({
   },
 
   requestButton: {
-    height: 55,
-    backgroundColor: '#000000',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
+    ...componentes.BtnPrimario,
     marginTop: 25,
+    backgroundColor: colors.text,
   },
 
   disabledButton: {
@@ -610,7 +620,7 @@ const styles = StyleSheet.create({
   requestButtonText: {
     color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 
   loading: {
@@ -618,30 +628,29 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 30,
+    backgroundColor: colors.background,
   },
 
   loadingText: {
+    ...tipografia.body,
     marginTop: 12,
     fontSize: 15,
   },
 
   errorText: {
+    ...tipografia.titleSecao,
     fontSize: 18,
-    fontWeight: 'bold',
     marginBottom: 20,
   },
 
   backButton: {
-    height: 50,
+    ...componentes.BtnPrimario,
     paddingHorizontal: 25,
-    backgroundColor: '#000000',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: colors.text,
   },
 
   backButtonText: {
     color: '#FFFFFF',
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 });

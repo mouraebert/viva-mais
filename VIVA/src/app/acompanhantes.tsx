@@ -10,6 +10,13 @@ import {
   View,
 } from 'react-native';
 import { API_URL } from '../constants/api';
+import {
+  colors,
+  componentes,
+  espacamentos,
+  radius,
+  tipografia,
+} from '../constants/themes';
 
 type AcompanhanteAPI = {
   id: number;
@@ -334,113 +341,141 @@ export default function AcompanhantesScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
   },
+
   header: {
     paddingTop: 55,
-    paddingHorizontal: 25,
+    paddingHorizontal: espacamentos.telaHorizontal,
     paddingBottom: 20,
   },
+
   back: {
+    ...tipografia.link,
     fontSize: 16,
     marginBottom: 20,
   },
+
   title: {
+    ...tipografia.title,
     fontSize: 28,
-    fontWeight: 'bold',
     marginBottom: 8,
   },
+
   subtitle: {
+    ...tipografia.body,
     fontSize: 15,
     lineHeight: 21,
   },
+
   list: {
-    paddingHorizontal: 25,
+    paddingHorizontal: espacamentos.telaHorizontal,
     paddingBottom: 30,
   },
+
   card: {
+    ...componentes.card,
     flexDirection: 'row',
-    borderWidth: 1,
-    borderColor: '#DDDDDD',
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 15,
     alignItems: 'center',
+    marginBottom: espacamentos.cardGap,
   },
+
   position: {
     width: 35,
     height: 35,
-    borderRadius: 18,
-    backgroundColor: '#EEEEEE',
+    borderRadius: radius.full,
+    backgroundColor: colors.destaque,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 10,
   },
+
   positionText: {
+    ...tipografia.cardTitle,
     fontSize: 13,
-    fontWeight: 'bold',
   },
+
   avatar: {
     width: 60,
     height: 60,
-    borderRadius: 30,
-    backgroundColor: '#EEEEEE',
+    borderRadius: radius.full,
+    backgroundColor: colors.destaque,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 15,
   },
+
   avatarText: {
     fontSize: 24,
-    fontWeight: 'bold',
+    fontWeight: '700',
+    color: colors.text,
   },
+
   info: {
     flex: 1,
   },
+
   name: {
+    ...tipografia.cardTitle,
     fontSize: 18,
-    fontWeight: 'bold',
     marginBottom: 5,
   },
+
   service: {
+    ...tipografia.body,
     fontSize: 14,
     marginBottom: 4,
   },
+
   experience: {
+    ...tipografia.bodySmall,
     fontSize: 14,
     marginBottom: 4,
   },
+
   rating: {
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
+    color: colors.text,
   },
+
   price: {
     fontSize: 14,
-    color: '#168B72',
-    fontWeight: '600',
+    color: colors.badgeConfirmText,
+    fontWeight: '700',
     marginTop: 5,
   },
+
   loading: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: colors.background,
   },
+
   loadingText: {
+    ...tipografia.body,
     marginTop: 12,
     fontSize: 15,
   },
+
   empty: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 30,
+    backgroundColor: colors.background,
   },
+
   emptyTitle: {
+    ...tipografia.titleSecao,
     fontSize: 20,
-    fontWeight: 'bold',
     marginBottom: 8,
     textAlign: 'center',
   },
+
   emptyText: {
+    ...tipografia.body,
     fontSize: 15,
     textAlign: 'center',
   },

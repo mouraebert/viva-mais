@@ -1,5 +1,12 @@
 
 import { API_URL } from '@/constants/api';
+import {
+  colors,
+  componentes,
+  espacamentos,
+  radius,
+  tipografia,
+} from '@/constants/themes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -448,60 +455,58 @@ export default function HomeAcompanhanteScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
   },
 
   content: {
-    padding: 30,
+    paddingHorizontal: espacamentos.telaHorizontal,
     paddingTop: 55,
     paddingBottom: 40,
   },
 
   title: {
+    ...tipografia.logo,
     fontSize: 36,
-    fontWeight: 'bold',
-    color: '#000000',
     textAlign: 'center',
     marginBottom: 10,
   },
 
   subtitle: {
+    ...tipografia.titleSecao,
     fontSize: 22,
-    fontWeight: 'bold',
-    color: '#000000',
     textAlign: 'center',
     marginBottom: 30,
   },
 
   sectionTitle: {
+    ...tipografia.titleSecao,
     fontSize: 20,
-    fontWeight: 'bold',
     marginBottom: 15,
   },
 
   card: {
-    borderWidth: 1,
-    borderColor: '#DDDDDD',
-    borderRadius: 14,
+    ...componentes.card,
     padding: 20,
     marginBottom: 15,
   },
 
   cardTitle: {
+    ...tipografia.titleSecao,
     fontSize: 20,
-    fontWeight: 'bold',
     marginBottom: 15,
   },
 
   info: {
+    ...tipografia.body,
     fontSize: 15,
+    color: colors.text,
     marginBottom: 8,
   },
 
   status: {
     marginTop: 10,
-    backgroundColor: '#F0F0F0',
-    borderRadius: 8,
+    backgroundColor: colors.destaque,
+    borderRadius: radius.sm,
     paddingVertical: 10,
     paddingHorizontal: 12,
     alignSelf: 'flex-start',
@@ -509,28 +514,26 @@ const styles = StyleSheet.create({
 
   statusText: {
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
+    color: colors.text,
   },
 
   mapContainer: {
+    ...componentes.card,
     marginTop: 15,
-    borderWidth: 1,
-    borderColor: '#DDDDDD',
-    borderRadius: 12,
     padding: 12,
-    backgroundColor: '#FFFFFF',
   },
 
   mapTitle: {
+    ...tipografia.cardTitle,
     fontSize: 15,
-    fontWeight: 'bold',
     marginBottom: 10,
   },
 
   map: {
     height: 170,
-    backgroundColor: '#F1F1F1',
-    borderRadius: 10,
+    backgroundColor: colors.destaque,
+    borderRadius: radius.sm,
     overflow: 'hidden',
     position: 'relative',
   },
@@ -599,96 +602,83 @@ const styles = StyleSheet.create({
   },
 
   mapLocation: {
+    ...tipografia.cardTitle,
     fontSize: 15,
-    fontWeight: 'bold',
     marginTop: 10,
   },
 
   mapInfo: {
-    fontSize: 13,
-    color: '#666666',
+    ...tipografia.bodySmall,
     marginTop: 4,
   },
 
   button: {
-    height: 52,
-    backgroundColor: '#000000',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
+    ...componentes.BtnPrimario,
+    backgroundColor: '#333333',
     marginTop: 15,
   },
 
   buttonText: {
     color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 
   clearButton: {
-    height: 52,
-    borderWidth: 1,
-    borderColor: '#000000',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
+    ...componentes.BtnBorda,
+    borderColor: colors.text,
     marginTop: 10,
     marginBottom: 5,
   },
 
   clearButtonText: {
-    color: '#000000',
+    color: colors.text,
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 
   emptyCard: {
-    borderWidth: 1,
-    borderColor: '#DDDDDD',
-    borderRadius: 14,
+    ...componentes.card,
     padding: 25,
     alignItems: 'center',
     marginBottom: 15,
   },
 
   emptyTitle: {
+    ...tipografia.titleSecao,
     fontSize: 18,
-    fontWeight: 'bold',
     marginBottom: 10,
   },
 
   description: {
+    ...tipografia.body,
     fontSize: 16,
-    color: '#000000',
+    color: colors.text,
     textAlign: 'center',
     lineHeight: 22,
   },
 
   logoutButton: {
-    height: 52,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#000000',
-    justifyContent: 'center',
-    alignItems: 'center',
+    ...componentes.BtnBorda,
     marginTop: 25,
   },
 
   logoutButtonText: {
-    color: '#000000',
+    color: colors.text,
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 
   loading: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
   },
 
   loadingText: {
-    marginTop: 12,
+    ...tipografia.body,
     fontSize: 16,
+    marginTop: 12,
   },
 });

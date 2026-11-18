@@ -1,5 +1,11 @@
 
 import { API_URL } from '@/constants/api';
+import {
+  colors,
+  componentes,
+  espacamentos,
+  tipografia
+} from '@/constants/themes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -272,43 +278,42 @@ export default function MeusAtendimentosScreen() {
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
   },
 
   header: {
     paddingTop: 55,
-    paddingHorizontal: 25,
+    paddingHorizontal: espacamentos.telaHorizontal,
     paddingBottom: 20,
   },
 
   back: {
+    ...tipografia.link,
     fontSize: 16,
     marginBottom: 20,
   },
 
   title: {
+    ...tipografia.title,
     fontSize: 28,
-    fontWeight: 'bold',
     marginBottom: 8,
   },
 
   subtitle: {
+    ...tipografia.body,
     fontSize: 15,
   },
 
   list: {
-    paddingHorizontal: 25,
+    paddingHorizontal: espacamentos.telaHorizontal,
     paddingBottom: 30,
   },
 
   card: {
-    borderWidth: 1,
-    borderColor: '#DDDDDD',
-    borderRadius: 14,
+    ...componentes.card,
     padding: 18,
     marginBottom: 15,
   },
@@ -318,24 +323,27 @@ const styles = StyleSheet.create({
   },
 
   name: {
+    ...tipografia.titleSecao,
     fontSize: 19,
-    fontWeight: 'bold',
     marginBottom: 8,
   },
 
   status: {
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
+    color: colors.badgeConfirmText,
   },
 
   info: {
+    ...tipografia.body,
     fontSize: 15,
+    color: colors.text,
     marginBottom: 7,
   },
 
   details: {
+    ...tipografia.link,
     fontSize: 13,
-    fontWeight: 'bold',
     marginTop: 12,
   },
 
@@ -343,17 +351,19 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: colors.background,
   },
 
   loadingText: {
+    ...tipografia.body,
     marginTop: 12,
     fontSize: 15,
   },
 
   emptyScreen: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
-    padding: 25,
+    backgroundColor: colors.background,
+    padding: espacamentos.telaHorizontal,
     paddingTop: 55,
   },
 
@@ -364,29 +374,27 @@ const styles = StyleSheet.create({
   },
 
   emptyTitle: {
+    ...tipografia.title,
     fontSize: 24,
-    fontWeight: 'bold',
     marginBottom: 10,
   },
 
   emptyDescription: {
+    ...tipografia.body,
     fontSize: 15,
     marginBottom: 25,
     textAlign: 'center',
   },
 
   button: {
-    height: 52,
+    ...componentes.BtnPrimario,
     paddingHorizontal: 25,
-    backgroundColor: '#000000',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: colors.text,
   },
 
   buttonText: {
     color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 });

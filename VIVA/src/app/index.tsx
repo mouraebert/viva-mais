@@ -10,6 +10,13 @@ import {
   View,
 } from 'react-native';
 
+import {
+  colors,
+  componentes,
+  espacamentos,
+  tipografia,
+} from '@/constants/themes';
+
 type Usuario = {
   id: number;
   nome: string;
@@ -72,7 +79,7 @@ export default function IndexScreen() {
 
         <ActivityIndicator
           size="large"
-          color="#000000"
+          color={colors.text}
         />
 
         <Text style={styles.loadingText}>
@@ -128,76 +135,71 @@ export default function IndexScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
   },
 
   content: {
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: 30,
+    paddingHorizontal: espacamentos.telaHorizontal,
   },
 
   logo: {
+    ...tipografia.logo,
     fontSize: 48,
-    fontWeight: 'bold',
     textAlign: 'center',
     marginBottom: 35,
   },
 
   slogan: {
+    ...tipografia.titleSecao,
     fontSize: 24,
-    fontWeight: 'bold',
     textAlign: 'center',
     marginBottom: 5,
   },
 
   loginButton: {
+    ...componentes.BtnPrimario,
     height: 55,
-    borderRadius: 10,
-    backgroundColor: '#000000',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: '#333333',
     marginTop: 40,
   },
 
   loginButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 
   createButton: {
+    ...componentes.BtnBorda,
     height: 55,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#000000',
-    justifyContent: 'center',
-    alignItems: 'center',
+    borderColor: colors.text,
     marginTop: 12,
   },
 
   createButtonText: {
-    color: '#000000',
+    color: colors.text,
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 
   loadingContainer: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
 
   loadingLogo: {
+    ...tipografia.logo,
     fontSize: 42,
-    fontWeight: 'bold',
     marginBottom: 30,
   },
 
   loadingText: {
+    ...tipografia.body,
     fontSize: 15,
     marginTop: 15,
-    color: '#666666',
   },
 });

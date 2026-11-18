@@ -1,5 +1,11 @@
 
 import { API_URL } from '@/constants/api';
+import {
+  colors,
+  componentes,
+  espacamentos,
+  tipografia
+} from '@/constants/themes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -178,49 +184,47 @@ export default function CadastroScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
   },
 
   content: {
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: 30,
+    paddingHorizontal: espacamentos.telaHorizontal,
   },
 
   logo: {
+    ...tipografia.logo,
     fontSize: 36,
-    fontWeight: 'bold',
     textAlign: 'center',
     marginBottom: 30,
   },
 
   title: {
+    ...tipografia.title,
     fontSize: 28,
-    fontWeight: 'bold',
     marginBottom: 10,
   },
 
   description: {
+    ...tipografia.body,
     fontSize: 16,
     marginBottom: 25,
   },
 
   input: {
+    ...componentes.searchBar,
     height: 55,
-    borderWidth: 1,
-    borderColor: '#CCCCCC',
-    borderRadius: 10,
     paddingHorizontal: 15,
     fontSize: 16,
     marginBottom: 12,
+    color: colors.text,
   },
 
   createButton: {
+    ...componentes.BtnPrimario,
     height: 55,
-    borderRadius: 10,
-    backgroundColor: '#000000',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: '#333333',
     marginTop: 10,
   },
 
@@ -231,18 +235,19 @@ const styles = StyleSheet.create({
   createButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 
   backButton: {
+    ...componentes.BtnBorda,
     height: 55,
-    justifyContent: 'center',
-    alignItems: 'center',
+    borderColor: colors.text,
     marginTop: 5,
   },
 
   backButtonText: {
+    color: colors.text,
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 });

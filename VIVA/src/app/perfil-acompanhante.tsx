@@ -1,5 +1,11 @@
 
 import { API_URL } from '@/constants/api';
+import {
+  colors,
+  componentes,
+  espacamentos,
+  tipografia
+} from '@/constants/themes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -209,69 +215,74 @@ export default function PerfilAcompanhanteScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
-    padding: 24,
+    backgroundColor: colors.background,
+    paddingHorizontal: espacamentos.telaHorizontal,
+    paddingVertical: 24,
     justifyContent: 'center',
   },
+
   logo: {
+    ...tipografia.logo,
     fontSize: 32,
-    fontWeight: 'bold',
-    color: '#16A085',
     textAlign: 'center',
     marginBottom: 12,
   },
+
   titulo: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    color: '#222222',
+    ...tipografia.title,
     textAlign: 'center',
     marginBottom: 8,
   },
+
   descricao: {
+    ...tipografia.body,
     fontSize: 14,
-    color: '#666666',
     textAlign: 'center',
     marginBottom: 24,
+    lineHeight: 21,
   },
+
   label: {
+    ...tipografia.cardTitle,
     fontSize: 14,
-    fontWeight: '600',
-    color: '#333333',
     marginBottom: 6,
   },
+
   input: {
+    ...componentes.searchBar,
     height: 50,
-    borderWidth: 1,
-    borderColor: '#DDDDDD',
-    borderRadius: 10,
     paddingHorizontal: 14,
     marginBottom: 16,
     fontSize: 15,
-    color: '#222222',
+    color: colors.text,
   },
+
   inputDesabilitado: {
-    backgroundColor: '#F2F2F2',
-    color: '#777777',
+    backgroundColor: colors.destaque,
+    color: colors.textInat,
   },
+
   botao: {
-    backgroundColor: '#16A085',
-    padding: 16,
-    borderRadius: 10,
-    alignItems: 'center',
+    ...componentes.BtnPrimario,
+    height: 54,
+    backgroundColor: '#333333',
     marginTop: 8,
   },
+
   textoBotao: {
     color: '#FFFFFF',
-    fontWeight: 'bold',
+    fontWeight: '700',
     fontSize: 15,
   },
+
   botaoVoltar: {
-    padding: 14,
-    alignItems: 'center',
+    ...componentes.BtnBorda,
     marginTop: 8,
   },
+
   textoBotaoVoltar: {
-    color: '#16A085',
-    fontWeight: 'bold',
+    color: colors.text,
+    fontWeight: '700',
+    fontSize: 14,
   },
 });
