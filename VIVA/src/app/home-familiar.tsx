@@ -1,14 +1,17 @@
 
 import { API_URL } from '@/constants/api';
+
 import {
   colors,
   componentes,
   espacamentos,
   tipografia
 } from '@/constants/themes';
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+
 import {
   Alert,
   ScrollView,
@@ -268,6 +271,28 @@ export default function HomeFamiliarScreen() {
           </Text>
         </TouchableOpacity>
 
+        {/* ASSISTENTE VIRTUAL VIVA+ */}
+
+        <TouchableOpacity
+          style={styles.aiCard}
+          onPress={() => router.push('/chat-ia' as any)}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.aiTitle}>
+            ✨ Assistente virtual VIVA+
+          </Text>
+
+          <Text style={styles.aiDescription}>
+            Tem alguma dúvida? Estou aqui para ajudar você!
+          </Text>
+
+          <View style={styles.aiButton}>
+            <Text style={styles.aiButtonText}>
+              CONVERSAR COM A IA
+            </Text>
+          </View>
+        </TouchableOpacity>
+
         <Text style={styles.sectionTitle}>
           Serviços disponíveis
         </Text>
@@ -401,6 +426,7 @@ export default function HomeFamiliarScreen() {
 }
 
 const styles = StyleSheet.create({
+
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -433,12 +459,51 @@ const styles = StyleSheet.create({
     ...componentes.searchBar,
     height: 55,
     justifyContent: 'center',
-    marginBottom: 30,
+    marginBottom: 20,
   },
 
   searchText: {
     ...tipografia.body,
     fontSize: 16,
+  },
+
+  // CARD DA INTELIGÊNCIA ARTIFICIAL
+
+  aiCard: {
+    backgroundColor: '#E8F4E9',
+    borderRadius: 16,
+    padding: 18,
+    marginBottom: 30,
+    borderWidth: 1,
+    borderColor: '#C8E6CC',
+  },
+
+  aiTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#176B35',
+    marginBottom: 8,
+  },
+
+  aiDescription: {
+    fontSize: 14,
+    color: '#45634C',
+    lineHeight: 21,
+    marginBottom: 15,
+  },
+
+  aiButton: {
+    backgroundColor: '#159D49',
+    paddingVertical: 12,
+    paddingHorizontal: 15,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+
+  aiButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
   },
 
   sectionTitle: {
@@ -522,7 +587,7 @@ const styles = StyleSheet.create({
 
   buttonText: {
     ...tipografia.button,
-     fontSize: 14,
+    fontSize: 14,
     fontWeight: '700',
     color: '#FFFFFF',
   },
@@ -547,4 +612,5 @@ const styles = StyleSheet.create({
     ...tipografia.body,
     fontSize: 16,
   },
+
 });

@@ -1,9 +1,11 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  ImageBackground,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -11,8 +13,6 @@ import {
 } from 'react-native';
 
 import {
-  colors,
-  componentes,
   espacamentos,
   tipografia,
 } from '@/constants/themes';
@@ -35,7 +35,6 @@ export default function IndexScreen() {
     try {
       const usuarioSalvo = await AsyncStorage.getItem('@viva_usuario');
 
-      // Não existe usuário salvo: mostrar tela inicial
       if (!usuarioSalvo) {
         setVerificando(false);
         return;
@@ -45,14 +44,12 @@ export default function IndexScreen() {
 
       console.log('USUÁRIO SALVO:', usuario);
 
-      // Verificar se os dados básicos existem
       if (!usuario.id || !usuario.nome) {
         await AsyncStorage.removeItem('@viva_usuario');
         setVerificando(false);
         return;
       }
 
-      // Direcionar conforme o tipo de usuário
       if (usuario.tipo === 'familiar') {
         router.replace('/home-familiar');
         return;
@@ -63,7 +60,6 @@ export default function IndexScreen() {
         return;
       }
 
-      // Usuário ainda não escolheu o tipo
       router.replace('/tipo-usuario');
 
     } catch (error) {
@@ -74,68 +70,95 @@ export default function IndexScreen() {
 
   if (verificando) {
     return (
-      <View style={styles.loadingContainer}>
+      <LinearGradient
+        colors={['#F9F6FF', '#F0EAFB', '#F1FAF3']}
+        style={styles.loadingContainer}
+      >
         <Text style={styles.loadingLogo}>VIVA+</Text>
 
         <ActivityIndicator
           size="large"
-          color={colors.text}
+          color="#9075C5"
         />
 
         <Text style={styles.loadingText}>
           Verificando sua conta...
         </Text>
-      </View>
+      </LinearGradient>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <ImageBackground
+      source={require('../../assets/images/possivel fundo da tela de cadastro.jpg')}
+      resizeMode="cover"
+      style={styles.container}
+    >
+      {/* Camada para diminuir a intensidade do fundo */}
+      <View
+        pointerEvents="none"
+        style={styles.overlay}
+      />
+
+      {/* Conteúdo principal */}
       <View style={styles.content}>
 
-        <Text style={styles.logo}>
-          VIVA+
-        </Text>
-
-        <Text style={styles.slogan}>
-          Mais autonomia.
-        </Text>
-
-        <Text style={styles.slogan}>
-          Mais companhia.
-        </Text>
-
-        <Text style={styles.slogan}>
-          Mais vida.
-        </Text>
-
-        <TouchableOpacity
-          style={styles.loginButton}
-          onPress={() => router.push('/login')}
-        >
-          <Text style={styles.loginButtonText}>
-            ENTRAR
+        <View style={styles.logoContainer}>
+          <Text style={styles.logo}>
+            VIVA+
           </Text>
-        </TouchableOpacity>
+        </View>
 
-        <TouchableOpacity
-          style={styles.createButton}
-          onPress={() => router.push('/cadastro')}
-        >
-          <Text style={styles.createButtonText}>
-            CRIAR CONTA
+        <View style={styles.sloganContainer}>
+          <Text style={styles.slogan}>
+            Mais autonomia.
           </Text>
-        </TouchableOpacity>
+
+          <Text style={styles.slogan}>
+            Mais companhia.
+          </Text>
+
+          <Text style={styles.slogan}>
+            Mais vida.
+          </Text>
+        </View>
+
+        <View style={styles.buttonsContainer}>
+          <TouchableOpacity
+            style={styles.loginButton}
+            onPress={() => router.push('/login')}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.loginButtonText}>
+              ENTRAR
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.createButton}
+            onPress={() => router.push('/cadastro')}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.createButtonText}>
+              CRIAR CONTA
+            </Text>
+          </TouchableOpacity>
+        </View>
 
       </View>
-    </View>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: '#F8F5FC',
+  },
+
+  overlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(255, 255, 255, 0.40)',
   },
 
   content: {
@@ -144,25 +167,46 @@ const styles = StyleSheet.create({
     paddingHorizontal: espacamentos.telaHorizontal,
   },
 
+  logoContainer: {
+    alignItems: 'center',
+    marginBottom: 35,
+  },
+
   logo: {
     ...tipografia.logo,
     fontSize: 48,
+    color: '#8065B8',
     textAlign: 'center',
-    marginBottom: 35,
+    fontWeight: '800',
+  },
+
+  sloganContainer: {
+    marginBottom: 48,
   },
 
   slogan: {
     ...tipografia.titleSecao,
     fontSize: 24,
+    color: '#40364F',
     textAlign: 'center',
     marginBottom: 5,
   },
 
+  buttonsContainer: {
+    gap: 13,
+  },
+
   loginButton: {
-    ...componentes.BtnPrimario,
-    height: 55,
-    backgroundColor: '#333333',
-    marginTop: 40,
+    height: 58,
+    backgroundColor: '#8065B8',
+    borderRadius: 17,
+    justifyContent: 'center',
+    alignItems: 'center',
+    elevation: 4,
+    shadowColor: '#8065B8',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 7,
   },
 
   loginButtonText: {
@@ -172,21 +216,23 @@ const styles = StyleSheet.create({
   },
 
   createButton: {
-    ...componentes.BtnBorda,
-    height: 55,
-    borderColor: colors.text,
-    marginTop: 12,
+    height: 58,
+    backgroundColor: '#E2F1E5',
+    borderWidth: 1,
+    borderColor: '#B9DCC2',
+    borderRadius: 17,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 
   createButtonText: {
-    color: colors.text,
+    color: '#477B57',
     fontSize: 16,
     fontWeight: '700',
   },
 
   loadingContainer: {
     flex: 1,
-    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -194,6 +240,7 @@ const styles = StyleSheet.create({
   loadingLogo: {
     ...tipografia.logo,
     fontSize: 42,
+    color: '#8065B8',
     marginBottom: 30,
   },
 
