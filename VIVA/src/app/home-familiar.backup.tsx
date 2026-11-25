@@ -3,6 +3,7 @@ import { API_URL } from '@/constants/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+
 import {
   Alert,
   ScrollView,
@@ -11,6 +12,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 type Usuario = {
   id: number;
@@ -42,8 +45,7 @@ export default function HomeFamiliarScreen() {
   const [acompanhante, setAcompanhante] =
     useState<Acompanhante | null>(null);
 
-  const [carregando, setCarregando] =
-    useState(true);
+  const [carregando, setCarregando] = useState(true);
 
   useFocusEffect(
     useCallback(() => {
@@ -121,7 +123,6 @@ export default function HomeFamiliarScreen() {
       );
 
       setAcompanhante(acompanhanteEncontrado);
-
     } catch (error) {
       console.log(
         'ERRO AO CARREGAR SOLICITAÇÃO:',
@@ -130,7 +131,6 @@ export default function HomeFamiliarScreen() {
 
       setSolicitacao(null);
       setAcompanhante(null);
-
     } finally {
       setCarregando(false);
     }
@@ -151,23 +151,23 @@ export default function HomeFamiliarScreen() {
 
   function obterStatus() {
     if (solicitacao?.status === 'Concluído') {
-      return '✅ Atendimento concluído';
+      return 'Atendimento concluído';
     }
 
     if (solicitacao?.status === 'Aceito') {
-      return '✅ Atendimento confirmado';
+      return 'Atendimento confirmado';
     }
 
     if (solicitacao?.status === 'Recusado') {
-      return '❌ Solicitação recusada';
+      return 'Solicitação recusada';
     }
 
     if (solicitacao?.status === 'Cancelado') {
-      return '🚫 Atendimento cancelado';
+      return 'Atendimento cancelado';
     }
 
     if (solicitacao?.status === 'Pendente') {
-      return '⏳ Aguardando resposta do acompanhante';
+      return 'Aguardando resposta';
     }
 
     return 'Status indisponível';
@@ -197,6 +197,43 @@ export default function HomeFamiliarScreen() {
     return 'Não foi possível identificar o status deste atendimento.';
   }
 
+  function obterCorStatus() {
+    if (solicitacao?.status === 'Concluído') {
+      return '#E4F1E5';
+    }
+
+    if (solicitacao?.status === 'Aceito') {
+      return '#E4F1E5';
+    }
+
+    if (
+      solicitacao?.status === 'Recusado' ||
+      solicitacao?.status === 'Cancelado'
+    ) {
+      return '#FCE8E8';
+    }
+
+    return '#FFF2D9';
+  }
+
+  function obterCorTextoStatus() {
+    if (
+      solicitacao?.status === 'Concluído' ||
+      solicitacao?.status === 'Aceito'
+    ) {
+      return '#39734A';
+    }
+
+    if (
+      solicitacao?.status === 'Recusado' ||
+      solicitacao?.status === 'Cancelado'
+    ) {
+      return '#A64242';
+    }
+
+    return '#916B2E';
+  }
+
   // LOGOUT
 
   async function sairDaConta() {
@@ -207,7 +244,6 @@ export default function HomeFamiliarScreen() {
       console.log('LOGOUT REALIZADO COM SUCESSO');
 
       router.replace('/');
-
     } catch (error) {
       console.log('ERRO AO SAIR DA CONTA:', error);
 
@@ -222,128 +258,271 @@ export default function HomeFamiliarScreen() {
 
   if (carregando) {
     return (
-      <View style={styles.loading}>
+      <SafeAreaView style={styles.loading}>
+        <Text style={styles.loadingLogo}>VIVA+</Text>
         <Text style={styles.loadingText}>
           Carregando seus atendimentos...
         </Text>
-      </View>
+      </SafeAreaView>
     );
   }
 
   // TELA
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        {/* CABEÇALHO */}
 
-        <Text style={styles.logo}>
-          VIVA+
-        </Text>
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.logo}>VIVA+</Text>
+            <Text style={styles.headerSubtitle}>
+              Cuidado e companhia em um só lugar
+            </Text>
+          </View>
 
-        <Text style={styles.greeting}>
-          Olá! 👋
-        </Text>
+          <TouchableOpacity
+            style={styles.settingsButton}
+            activeOpacity={0.8}
+            onPress={() =>
+              Alert.alert(
+                'Configurações',
+                'Área de configurações em desenvolvimento.'
+              )
+            }
+          >
+            <Text style={styles.settingsIcon}>⚙</Text>
+          </TouchableOpacity>
+        </View>
 
-        <Text style={styles.title}>
-          O que você precisa hoje?
-        </Text>
+        {/* SAUDAÇÃO */}
+
+        <View style={styles.greetingContainer}>
+          <Text style={styles.greeting}>Olá! 👋</Text>
+
+          <Text style={styles.title}>
+            O que você precisa hoje?
+          </Text>
+
+          <Text style={styles.description}>
+            Estamos aqui para ajudar você.
+          </Text>
+        </View>
+
+        {/* BUSCA */}
 
         <TouchableOpacity
           style={styles.search}
-          onPress={() =>
-            router.push('/acompanhantes')
-          }
+          activeOpacity={0.85}
+          onPress={() => router.push('/acompanhantes')}
         >
+          <Text style={styles.searchIcon}>⌕</Text>
+
           <Text style={styles.searchText}>
-            🔎 Buscar acompanhante...
+            Buscar acompanhante...
           </Text>
+
+          <Text style={styles.searchArrow}>›</Text>
         </TouchableOpacity>
 
-        <Text style={styles.sectionTitle}>
-          Serviços disponíveis
-        </Text>
+        {/* ASSISTENTE VIRTUAL */}
+
+        <View style={styles.aiCard}>
+          <View style={styles.aiHeader}>
+            <View style={styles.aiIconContainer}>
+              <Text style={styles.aiIcon}>✦</Text>
+            </View>
+
+            <View style={styles.aiTexts}>
+              <Text style={styles.aiTitle}>
+                Assistente virtual VIVA+
+              </Text>
+
+              <Text style={styles.aiDescription}>
+                Tem alguma dúvida? Estou aqui para ajudar você!
+              </Text>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={styles.aiButton}
+            activeOpacity={0.85}
+            onPress={() => router.push('/chat-ia')}
+          >
+            <Text style={styles.aiButtonText}>
+              CONVERSAR COM A IA
+            </Text>
+
+            <Text style={styles.aiButtonArrow}>›</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* SERVIÇOS */}
+
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>
+            Serviços disponíveis
+          </Text>
+
+          <Text style={styles.sectionSubtitle}>
+            Escolha como podemos ajudar
+          </Text>
+        </View>
+
+        {/* ACOMPANHAMENTO */}
 
         <TouchableOpacity
-          style={styles.card}
-          onPress={() =>
-            abrirServico('Acompanhamento')
-          }
+          style={styles.serviceCard}
+          activeOpacity={0.85}
+          onPress={() => abrirServico('Acompanhamento')}
         >
-          <Text style={styles.cardTitle}>
-            Acompanhamento
-          </Text>
+          <View style={styles.serviceIconBox}>
+            <Text style={styles.serviceIcon}>▦</Text>
+          </View>
 
-          <Text style={styles.cardDescription}>
-            Consultas, exames e compromissos.
-          </Text>
+          <View style={styles.serviceTexts}>
+            <Text style={styles.cardTitle}>
+              Acompanhamento
+            </Text>
+
+            <Text style={styles.cardDescription}>
+              Consultas, exames e compromissos.
+            </Text>
+          </View>
+
+          <Text style={styles.cardArrow}>›</Text>
         </TouchableOpacity>
+
+        {/* COMPANHIA */}
 
         <TouchableOpacity
-          style={styles.card}
-          onPress={() =>
-            abrirServico('Companhia')
-          }
+          style={styles.serviceCard}
+          activeOpacity={0.85}
+          onPress={() => abrirServico('Companhia')}
         >
-          <Text style={styles.cardTitle}>
-            Companhia
-          </Text>
+          <View style={styles.serviceIconBox}>
+            <Text style={styles.serviceIcon}>♧</Text>
+          </View>
 
-          <Text style={styles.cardDescription}>
-            Companhia para conversar,
-            passear ou realizar atividades.
-          </Text>
+          <View style={styles.serviceTexts}>
+            <Text style={styles.cardTitle}>
+              Companhia
+            </Text>
+
+            <Text style={styles.cardDescription}>
+              Conversar, passear ou realizar atividades.
+            </Text>
+          </View>
+
+          <Text style={styles.cardArrow}>›</Text>
         </TouchableOpacity>
+
+        {/* AUXÍLIO EM TAREFAS */}
 
         <TouchableOpacity
-          style={styles.card}
-          onPress={() =>
-            abrirServico('Auxílio em tarefas')
-          }
+          style={styles.serviceCard}
+          activeOpacity={0.85}
+          onPress={() => abrirServico('Auxílio em tarefas')}
         >
-          <Text style={styles.cardTitle}>
-            Auxílio em tarefas
-          </Text>
+          <View style={styles.serviceIconBox}>
+            <Text style={styles.serviceIcon}>♡</Text>
+          </View>
 
-          <Text style={styles.cardDescription}>
-            Ajuda com pequenas tarefas
-            do dia a dia.
-          </Text>
+          <View style={styles.serviceTexts}>
+            <Text style={styles.cardTitle}>
+              Auxílio em tarefas
+            </Text>
+
+            <Text style={styles.cardDescription}>
+              Ajuda com pequenas tarefas do dia a dia.
+            </Text>
+          </View>
+
+          <Text style={styles.cardArrow}>›</Text>
         </TouchableOpacity>
 
-        <Text style={styles.sectionTitle}>
-          Meus atendimentos
-        </Text>
+        {/* MEUS ATENDIMENTOS */}
+
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>
+            Meus atendimentos
+          </Text>
+
+          <Text style={styles.sectionSubtitle}>
+            Acompanhe suas solicitações
+          </Text>
+        </View>
 
         {solicitacao ? (
           <View style={styles.appointmentCard}>
+            <View style={styles.appointmentHeader}>
+              <View style={styles.appointmentAvatar}>
+                <Text style={styles.appointmentAvatarText}>
+                  {acompanhante?.nome
+                    ? acompanhante.nome.charAt(0).toUpperCase()
+                    : 'A'}
+                </Text>
+              </View>
 
-            <Text style={styles.appointmentTitle}>
-              {acompanhante?.nome || 'Acompanhante'}
-            </Text>
+              <View style={styles.appointmentNameContainer}>
+                <Text style={styles.appointmentLabel}>
+                  SEU ACOMPANHANTE
+                </Text>
 
-            <Text style={styles.appointmentInfo}>
-              📅 {solicitacao.data}
-            </Text>
+                <Text style={styles.appointmentTitle}>
+                  {acompanhante?.nome || 'Acompanhante'}
+                </Text>
+              </View>
+            </View>
 
-            <Text style={styles.appointmentInfo}>
-              🕐 {solicitacao.horario}
-            </Text>
+            <View style={styles.appointmentDivider} />
 
-            <Text style={styles.appointmentInfo}>
-              📍 {solicitacao.local}
-            </Text>
+            <View style={styles.infoRow}>
+              <Text style={styles.infoIcon}>▦</Text>
+              <Text style={styles.appointmentInfo}>
+                {solicitacao.data}
+              </Text>
+            </View>
+
+            <View style={styles.infoRow}>
+              <Text style={styles.infoIcon}>◷</Text>
+              <Text style={styles.appointmentInfo}>
+                {solicitacao.horario}
+              </Text>
+            </View>
+
+            <View style={styles.infoRow}>
+              <Text style={styles.infoIcon}>⌖</Text>
+              <Text style={styles.appointmentInfo}>
+                {solicitacao.local}
+              </Text>
+            </View>
 
             {solicitacao.observacao ? (
-              <Text style={styles.appointmentInfo}>
-                📝 {solicitacao.observacao}
-              </Text>
+              <View style={styles.infoRow}>
+                <Text style={styles.infoIcon}>✎</Text>
+                <Text style={styles.appointmentInfo}>
+                  {solicitacao.observacao}
+                </Text>
+              </View>
             ) : null}
 
-            <View style={styles.status}>
-              <Text style={styles.statusText}>
+            <View
+              style={[
+                styles.status,
+                { backgroundColor: obterCorStatus() },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.statusText,
+                  { color: obterCorTextoStatus() },
+                ]}
+              >
                 {obterStatus()}
               </Text>
             </View>
@@ -351,37 +530,53 @@ export default function HomeFamiliarScreen() {
             <Text style={styles.statusDescription}>
               {obterDescricaoStatus()}
             </Text>
-
           </View>
         ) : (
           <View style={styles.emptyCard}>
+            <View style={styles.emptyIconContainer}>
+              <Text style={styles.emptyIcon}>♡</Text>
+            </View>
 
             <Text style={styles.emptyTitle}>
               Nenhum atendimento ainda
             </Text>
 
             <Text style={styles.emptyDescription}>
-              Quando você solicitar um
-              acompanhante, seus
-              atendimentos aparecerão aqui.
+              Quando você solicitar um acompanhante,
+              seus atendimentos aparecerão aqui.
             </Text>
 
+            <TouchableOpacity
+              style={styles.emptyButton}
+              onPress={() => router.push('/acompanhantes')}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.emptyButtonText}>
+                ENCONTRAR ACOMPANHANTE
+              </Text>
+            </TouchableOpacity>
           </View>
         )}
 
+        {/* BOTÃO MEUS ATENDIMENTOS */}
+
         <TouchableOpacity
           style={styles.button}
-          onPress={() =>
-            router.push('/meus-atendimentos')
-          }
+          activeOpacity={0.85}
+          onPress={() => router.push('/meus-atendimentos')}
         >
           <Text style={styles.buttonText}>
             MEUS ATENDIMENTOS
           </Text>
+
+          <Text style={styles.buttonArrow}>›</Text>
         </TouchableOpacity>
+
+        {/* SAIR DA CONTA */}
 
         <TouchableOpacity
           style={styles.logoutButton}
+          activeOpacity={0.85}
           onPress={sairDaConta}
         >
           <Text style={styles.logoutButtonText}>
@@ -389,175 +584,503 @@ export default function HomeFamiliarScreen() {
           </Text>
         </TouchableOpacity>
 
+        <Text style={styles.footer}>
+          VIVA+ • Mais autonomia. Mais companhia. Mais vida.
+        </Text>
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F6F1FA',
   },
 
   content: {
-    paddingHorizontal: 25,
-    paddingTop: 55,
-    paddingBottom: 40,
+    paddingHorizontal: 22,
+    paddingTop: 18,
+    paddingBottom: 35,
+  },
+
+  // CABEÇALHO
+
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 30,
   },
 
   logo: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    marginBottom: 30,
+    fontSize: 30,
+    fontWeight: '900',
+    color: '#8065B8',
+    letterSpacing: -1,
+  },
+
+  headerSubtitle: {
+    fontSize: 11,
+    color: '#8C8198',
+    marginTop: 2,
+  },
+
+  settingsButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#E9DFF4',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#DCCBEF',
+  },
+
+  settingsIcon: {
+    fontSize: 23,
+    color: '#8065B8',
+  },
+
+  // SAUDAÇÃO
+
+  greetingContainer: {
+    marginBottom: 22,
   },
 
   greeting: {
-    fontSize: 18,
-    marginBottom: 5,
+    fontSize: 17,
+    fontWeight: '600',
+    color: '#8065B8',
+    marginBottom: 7,
   },
 
   title: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    marginBottom: 25,
+    fontSize: 25,
+    fontWeight: '800',
+    color: '#53347F',
+    letterSpacing: -0.6,
   },
 
+  description: {
+    fontSize: 14,
+    color: '#81778B',
+    marginTop: 7,
+  },
+
+  // BUSCA
+
   search: {
-    height: 55,
+    minHeight: 58,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 19,
+    paddingHorizontal: 17,
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 22,
     borderWidth: 1,
-    borderColor: '#CCCCCC',
-    borderRadius: 12,
-    paddingHorizontal: 15,
-    justifyContent: 'center',
-    marginBottom: 30,
+    borderColor: '#EEE6F5',
+    elevation: 2,
+    shadowColor: '#8065B8',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.07,
+    shadowRadius: 7,
+  },
+
+  searchIcon: {
+    fontSize: 27,
+    color: '#8065B8',
+    marginRight: 12,
   },
 
   searchText: {
+    flex: 1,
+    fontSize: 14,
+    color: '#8A8491',
+  },
+
+  searchArrow: {
+    fontSize: 25,
+    color: '#A99ABD',
+  },
+
+  // ASSISTENTE IA
+
+  aiCard: {
+    backgroundColor: '#F0EAF7',
+    borderWidth: 1,
+    borderColor: '#D5BDEA',
+    borderRadius: 21,
+    padding: 17,
+    marginBottom: 30,
+  },
+
+  aiHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 17,
+  },
+
+  aiIconContainer: {
+    width: 43,
+    height: 43,
+    borderRadius: 15,
+    backgroundColor: '#E1D3F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+
+  aiIcon: {
+    fontSize: 26,
+    color: '#8065B8',
+  },
+
+  aiTexts: {
+    flex: 1,
+  },
+
+  aiTitle: {
     fontSize: 16,
-    color: '#666666',
+    fontWeight: '800',
+    color: '#39734A',
+    marginBottom: 5,
+  },
+
+  aiDescription: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: '#6F7D70',
+  },
+
+  aiButton: {
+    height: 47,
+    borderRadius: 13,
+    backgroundColor: '#91B49B',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  aiButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+  },
+
+  aiButtonArrow: {
+    color: '#FFFFFF',
+    fontSize: 21,
+    marginLeft: 9,
+  },
+
+  // SEÇÕES
+
+  sectionHeader: {
+    marginBottom: 14,
+    marginTop: 2,
   },
 
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 15,
+    fontSize: 19,
+    fontWeight: '800',
+    color: '#352D3D',
   },
 
-  card: {
+  sectionSubtitle: {
+    fontSize: 12,
+    color: '#8C8198',
+    marginTop: 4,
+  },
+
+  // SERVIÇOS
+
+  serviceCard: {
+    minHeight: 91,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 14,
+    marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#DDDDDD',
-    borderRadius: 14,
-    padding: 20,
-    marginBottom: 15,
+    borderColor: '#EEE8F3',
+    elevation: 2,
+    shadowColor: '#8065B8',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+  },
+
+  serviceIconBox: {
+    width: 57,
+    height: 57,
+    borderRadius: 17,
+    backgroundColor: '#F0EAF7',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 14,
+  },
+
+  serviceIcon: {
+    fontSize: 30,
+    color: '#8065B8',
+    fontWeight: '600',
+  },
+
+  serviceTexts: {
+    flex: 1,
   },
 
   cardTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 8,
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#352D3D',
+    marginBottom: 5,
   },
 
   cardDescription: {
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 12,
+    lineHeight: 18,
+    color: '#807787',
   },
 
-  emptyCard: {
-    backgroundColor: '#F5F5F5',
-    borderRadius: 14,
-    padding: 20,
+  cardArrow: {
+    fontSize: 26,
+    color: '#A795BC',
+    marginLeft: 6,
   },
 
-  emptyTitle: {
-    fontSize: 17,
-    fontWeight: 'bold',
-    marginBottom: 8,
-  },
-
-  emptyDescription: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
+  // ATENDIMENTOS
 
   appointmentCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 18,
     borderWidth: 1,
-    borderColor: '#DDDDDD',
-    borderRadius: 14,
-    padding: 20,
-    marginBottom: 15,
+    borderColor: '#EEE8F3',
+    elevation: 2,
+    shadowColor: '#8065B8',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 7,
+  },
+
+  appointmentHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+
+  appointmentAvatar: {
+    width: 49,
+    height: 49,
+    borderRadius: 25,
+    backgroundColor: '#EDE4F6',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+
+  appointmentAvatarText: {
+    fontSize: 21,
+    fontWeight: '800',
+    color: '#8065B8',
+  },
+
+  appointmentNameContainer: {
+    flex: 1,
+  },
+
+  appointmentLabel: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#9B8DAA',
+    letterSpacing: 0.8,
+    marginBottom: 4,
   },
 
   appointmentTitle: {
-    fontSize: 19,
-    fontWeight: 'bold',
-    marginBottom: 15,
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#352D3D',
+  },
+
+  appointmentDivider: {
+    height: 1,
+    backgroundColor: '#F0EAF4',
+    marginVertical: 16,
+  },
+
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 11,
+  },
+
+  infoIcon: {
+    width: 27,
+    fontSize: 17,
+    color: '#8065B8',
   },
 
   appointmentInfo: {
-    fontSize: 15,
-    marginBottom: 8,
+    flex: 1,
+    fontSize: 13,
+    color: '#6F6876',
+    lineHeight: 20,
   },
 
   status: {
-    marginTop: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    backgroundColor: '#F0F0F0',
-    borderRadius: 8,
     alignSelf: 'flex-start',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    marginTop: 8,
   },
 
   statusText: {
-    fontSize: 14,
-    fontWeight: 'bold',
+    fontSize: 12,
+    fontWeight: '800',
   },
 
   statusDescription: {
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 10,
+    fontSize: 12,
+    lineHeight: 19,
+    color: '#817887',
+    marginTop: 12,
   },
 
+  // ESTADO VAZIO
+
+  emptyCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 22,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#EEE8F3',
+  },
+
+  emptyIconContainer: {
+    width: 58,
+    height: 58,
+    borderRadius: 20,
+    backgroundColor: '#F0EAF7',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 13,
+  },
+
+  emptyIcon: {
+    fontSize: 31,
+    color: '#8065B8',
+  },
+
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#44384F',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+
+  emptyDescription: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#817887',
+    textAlign: 'center',
+    marginBottom: 18,
+  },
+
+  emptyButton: {
+    backgroundColor: '#8065B8',
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+
+  emptyButtonText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+
+  // BOTÕES
+
   button: {
-    height: 52,
-    backgroundColor: '#000000',
-    borderRadius: 10,
+    minHeight: 53,
+    backgroundColor: '#8065B8',
+    borderRadius: 15,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 15,
+    flexDirection: 'row',
+    marginTop: 20,
+    elevation: 2,
+    shadowColor: '#8065B8',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 5,
   },
 
   buttonText: {
     color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: 'bold',
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+
+  buttonArrow: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    marginLeft: 9,
   },
 
   logoutButton: {
-    height: 55,
-    borderRadius: 10,
+    minHeight: 52,
+    borderRadius: 15,
     borderWidth: 1,
-    borderColor: '#000000',
+    borderColor: '#C9B9D9',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 25,
+    marginTop: 12,
+    backgroundColor: 'transparent',
   },
 
   logoutButtonText: {
-    fontSize: 15,
-    fontWeight: 'bold',
-    color: '#000000',
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#8065B8',
+    letterSpacing: 0.4,
   },
+
+  // RODAPÉ
+
+  footer: {
+    fontSize: 10,
+    color: '#A398AF',
+    textAlign: 'center',
+    marginTop: 25,
+  },
+
+  // CARREGAMENTO
 
   loading: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F6F1FA',
+  },
+
+  loadingLogo: {
+    fontSize: 34,
+    fontWeight: '900',
+    color: '#8065B8',
+    marginBottom: 12,
   },
 
   loadingText: {
-    fontSize: 16,
+    fontSize: 13,
+    color: '#817887',
   },
 });

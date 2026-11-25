@@ -1,4 +1,5 @@
 
+import { useNotificacoes } from '@/components/Notificacoes';
 import { API_URL } from '@/constants/api';
 import {
   colors,
@@ -12,7 +13,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -39,6 +41,7 @@ type Usuario = {
 
 export default function AcompanhantePerfilScreen() {
   const { id } = useLocalSearchParams();
+  const { mostrarNotificacao } = useNotificacoes();
 
   const [acompanhante, setAcompanhante] =
     useState<Acompanhante | null>(null);
@@ -60,9 +63,15 @@ export default function AcompanhantePerfilScreen() {
   // ==========================================
 
   async function carregarAcompanhante() {
+    setCarregando(true);
+
     try {
       if (!id || Array.isArray(id)) {
-        Alert.alert('Erro', 'Acompanhante não identificado.');
+        mostrarNotificacao(
+          'error',
+          'Acompanhante não identificado.',
+          'Erro'
+        );
         return;
       }
 
@@ -72,11 +81,16 @@ export default function AcompanhantePerfilScreen() {
 
       if (!resposta.ok) {
         if (resposta.status === 404) {
-          Alert.alert('Erro', 'Acompanhante não encontrado.');
+          mostrarNotificacao(
+            'warning',
+            'Acompanhante não encontrado.',
+            'Perfil indisponível'
+          );
         } else {
-          Alert.alert(
-            'Erro',
-            'Não foi possível carregar o acompanhante.'
+          mostrarNotificacao(
+            'error',
+            'Não foi possível carregar o acompanhante.',
+            'Erro'
           );
         }
         return;
@@ -99,13 +113,37 @@ export default function AcompanhantePerfilScreen() {
     } catch (error) {
       console.log('ERRO AO CARREGAR ACOMPANHANTE:', error);
 
-      Alert.alert(
-        'Erro',
-        'Não foi possível conectar ao servidor.'
+      mostrarNotificacao(
+        'error',
+        'Não foi possível conectar ao servidor.',
+        'Erro de conexão'
       );
     } finally {
       setCarregando(false);
     }
+  }
+
+  // ==========================================
+  // FORMATAR DATA AUTOMATICAMENTE
+  // ==========================================
+
+  function formatarData(texto: string) {
+    // Permite somente números e limita a 8 dígitos.
+    const numeros = texto.replace(/\D/g, '').slice(0, 8);
+
+    let dataFormatada = numeros;
+
+    if (numeros.length > 4) {
+      dataFormatada =
+        `${numeros.slice(0, 2)}/${numeros.slice(2, 4)}/${numeros.slice(4)}`;
+    } else if (numeros.length > 2) {
+      dataFormatada =
+        `${numeros.slice(0, 2)}/${numeros.slice(2)}`;
+    } else if (numeros.length === 2) {
+      dataFormatada = `${numeros}/`;
+    }
+
+    setData(dataFormatada);
   }
 
   // ==========================================
@@ -160,26 +198,39 @@ export default function AcompanhantePerfilScreen() {
     }
 
     if (!data.trim()) {
-      Alert.alert('Atenção', 'Informe a data do atendimento.');
+      mostrarNotificacao(
+        'warning',
+        'Informe a data do atendimento.',
+        'Campo obrigatório'
+      );
       return;
     }
 
     if (!horario.trim()) {
-      Alert.alert('Atenção', 'Informe o horário do atendimento.');
+      mostrarNotificacao(
+        'warning',
+        'Informe o horário do atendimento.',
+        'Campo obrigatório'
+      );
       return;
     }
 
     if (!local.trim()) {
-      Alert.alert('Atenção', 'Informe o local do atendimento.');
+      mostrarNotificacao(
+        'warning',
+        'Informe o local do atendimento.',
+        'Campo obrigatório'
+      );
       return;
     }
 
     const dataConvertida = converterData(data);
 
     if (!dataConvertida) {
-      Alert.alert(
-        'Atenção',
-        'Digite uma data válida no formato DD/MM/AAAA.'
+      mostrarNotificacao(
+        'warning',
+        'Digite uma data válida no formato DD/MM/AAAA.',
+        'Data inválida'
       );
       return;
     }
@@ -187,15 +238,15 @@ export default function AcompanhantePerfilScreen() {
     try {
       setEnviando(true);
 
-      // Recuperar usuário salvo no aplicativo
       const usuarioSalvo = await AsyncStorage.getItem(
         '@viva_usuario'
       );
 
       if (!usuarioSalvo) {
-        Alert.alert(
-          'Erro',
-          'Você precisa estar logado para solicitar um atendimento.'
+        mostrarNotificacao(
+          'warning',
+          'Você precisa estar logado para solicitar um atendimento.',
+          'Sessão não encontrada'
         );
         return;
       }
@@ -203,23 +254,23 @@ export default function AcompanhantePerfilScreen() {
       const usuario: Usuario = JSON.parse(usuarioSalvo);
 
       if (!usuario.id) {
-        Alert.alert(
-          'Erro',
-          'Não foi possível identificar seu usuário.'
+        mostrarNotificacao(
+          'error',
+          'Não foi possível identificar seu usuário.',
+          'Erro'
         );
         return;
       }
 
-      // Verificar se é familiar
       if (usuario.tipo?.toLowerCase() !== 'familiar') {
-        Alert.alert(
-          'Erro',
-          'Apenas usuários do tipo familiar podem solicitar atendimento.'
+        mostrarNotificacao(
+          'error',
+          'Apenas usuários do tipo familiar podem solicitar atendimento.',
+          'Acesso negado'
         );
         return;
       }
 
-      // Dados enviados ao Spring Boot
       const novaSolicitacao = {
         familiarId: usuario.id,
         acompanhanteId: acompanhante.id,
@@ -253,36 +304,36 @@ export default function AcompanhantePerfilScreen() {
           resultado?.error ||
           'Não foi possível criar a solicitação.';
 
-        Alert.alert('Erro', mensagem);
+        mostrarNotificacao(
+          'error',
+          mensagem,
+          'Erro ao solicitar'
+        );
         return;
       }
-
-      Alert.alert(
-        'Solicitação enviada!',
-        `Sua solicitação para ${acompanhante.nome} foi enviada com sucesso.`,
-        [
-          {
-            text: 'Continuar',
-            onPress: () => {
-              router.replace('/home-familiar');
-            },
-          },
-        ]
-      );
 
       setData('');
       setHorario('');
       setLocal('');
       setObservacao('');
+
+      mostrarNotificacao(
+        'success',
+        `Sua solicitação para ${acompanhante.nome} foi enviada com sucesso.`,
+        'Solicitação enviada!'
+      );
+
+      router.replace('/home-familiar');
     } catch (error) {
       console.log(
         'ERRO AO SOLICITAR ATENDIMENTO:',
         error
       );
 
-      Alert.alert(
-        'Erro',
-        'Não foi possível conectar ao servidor. Verifique sua conexão.'
+      mostrarNotificacao(
+        'error',
+        'Não foi possível conectar ao servidor. Verifique sua conexão.',
+        'Erro de conexão'
       );
     } finally {
       setEnviando(false);
@@ -333,13 +384,17 @@ export default function AcompanhantePerfilScreen() {
   // ==========================================
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
+    >
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
-        {/* VOLTAR */}
-
         <TouchableOpacity
           onPress={() => router.back()}
         >
@@ -348,29 +403,21 @@ export default function AcompanhantePerfilScreen() {
           </Text>
         </TouchableOpacity>
 
-        {/* AVATAR */}
-
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>
             {acompanhante.nome.charAt(0)}
           </Text>
         </View>
 
-        {/* NOME */}
-
         <Text style={styles.name}>
           {acompanhante.nome}
         </Text>
-
-        {/* AVALIAÇÃO */}
 
         <Text style={styles.rating}>
           {acompanhante.avaliacao !== null
             ? `⭐ ${acompanhante.avaliacao.toFixed(1)}`
             : '☆ Sem avaliações'}
         </Text>
-
-        {/* EXPERIÊNCIA */}
 
         <View style={styles.card}>
           <Text style={styles.label}>
@@ -382,8 +429,6 @@ export default function AcompanhantePerfilScreen() {
           </Text>
         </View>
 
-        {/* SERVIÇO */}
-
         <View style={styles.card}>
           <Text style={styles.label}>
             Serviço oferecido
@@ -394,8 +439,6 @@ export default function AcompanhantePerfilScreen() {
           </Text>
         </View>
 
-        {/* VALOR */}
-
         <View style={styles.card}>
           <Text style={styles.label}>
             Valor por hora
@@ -405,8 +448,6 @@ export default function AcompanhantePerfilScreen() {
             R$ {acompanhante.valorHora.toFixed(2)}/h
           </Text>
         </View>
-
-        {/* FORMULÁRIO */}
 
         <Text style={styles.formTitle}>
           Solicitar atendimento
@@ -425,8 +466,13 @@ export default function AcompanhantePerfilScreen() {
         <TextInput
           style={styles.input}
           placeholder="Ex: 30/09/2026"
+          placeholderTextColor="#999999"
           value={data}
-          onChangeText={setData}
+          onChangeText={formatarData}
+          keyboardType="numeric"
+          maxLength={10}
+          returnKeyType="next"
+          blurOnSubmit={false}
         />
 
         {/* HORÁRIO */}
@@ -438,8 +484,12 @@ export default function AcompanhantePerfilScreen() {
         <TextInput
           style={styles.input}
           placeholder="Ex: 14:00"
+          placeholderTextColor="#999999"
           value={horario}
           onChangeText={setHorario}
+          keyboardType="default"
+          returnKeyType="next"
+          blurOnSubmit={false}
         />
 
         {/* LOCAL */}
@@ -451,8 +501,11 @@ export default function AcompanhantePerfilScreen() {
         <TextInput
           style={styles.input}
           placeholder="Ex: Hospital São Lucas"
+          placeholderTextColor="#999999"
           value={local}
           onChangeText={setLocal}
+          returnKeyType="next"
+          blurOnSubmit={false}
         />
 
         {/* OBSERVAÇÃO */}
@@ -467,10 +520,12 @@ export default function AcompanhantePerfilScreen() {
             styles.observacao,
           ]}
           placeholder="Alguma informação importante?"
+          placeholderTextColor="#999999"
           value={observacao}
           onChangeText={setObservacao}
           multiline
           textAlignVertical="top"
+          returnKeyType="default"
         />
 
         {/* BOTÃO */}
@@ -492,7 +547,7 @@ export default function AcompanhantePerfilScreen() {
           )}
         </TouchableOpacity>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -506,6 +561,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: espacamentos.telaHorizontal,
     paddingTop: 55,
     paddingBottom: 40,
+    flexGrow: 1,
   },
 
   back: {
@@ -610,7 +666,7 @@ const styles = StyleSheet.create({
   requestButton: {
     ...componentes.BtnPrimario,
     marginTop: 25,
-    backgroundColor: colors.text,
+    backgroundColor: '#8065B8',
   },
 
   disabledButton: {

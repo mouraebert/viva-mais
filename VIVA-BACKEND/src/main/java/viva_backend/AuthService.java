@@ -2,8 +2,12 @@
 package viva_backend.service;
 
 import java.time.OffsetDateTime;
+
 import viva_backend.model.Usuario;
+import viva_backend.model.Acompanhante;
+
 import viva_backend.repository.UsuarioRepository;
+import viva_backend.repository.AcompanhanteRepository;
 
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -13,10 +17,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthService {
 
     private final UsuarioRepository usuarioRepository;
+    private final AcompanhanteRepository acompanhanteRepository;
     private final BCryptPasswordEncoder passwordEncoder;
 
-    public AuthService(UsuarioRepository usuarioRepository) {
+    public AuthService(
+            UsuarioRepository usuarioRepository,
+            AcompanhanteRepository acompanhanteRepository) {
+
         this.usuarioRepository = usuarioRepository;
+        this.acompanhanteRepository = acompanhanteRepository;
         this.passwordEncoder = new BCryptPasswordEncoder();
     }
 
@@ -61,7 +70,14 @@ public class AuthService {
         usuario.setTipo(tipo);
         usuario.setSenha(passwordEncoder.encode(senha));
 
-        return usuarioRepository.save(usuario);
+        Usuario usuarioSalvo = usuarioRepository.save(usuario);
+
+        // Garante um perfil associado quando o cadastro já é de acompanhante.
+        if ("acompanhante".equals(tipo)) {
+            criarPerfilInicialAcompanhante(usuarioSalvo);
+        }
+
+        return usuarioSalvo;
     }
 
     public Usuario login(String email, String senha) {
@@ -111,6 +127,30 @@ public class AuthService {
 
         usuario.setTipo(tipo);
 
-        return usuarioRepository.save(usuario);
+        Usuario usuarioSalvo = usuarioRepository.save(usuario);
+
+        if ("acompanhante".equals(tipo)) {
+            criarPerfilInicialAcompanhante(usuarioSalvo);
+        }
+
+        return usuarioSalvo;
+    }
+
+    private void criarPerfilInicialAcompanhante(Usuario usuario) {
+
+        boolean perfilExiste = acompanhanteRepository
+            .findByUsuarioId(usuario.getId())
+            .isPresent();
+
+        if (perfilExiste) {
+            return;
+        }
+
+        Acompanhante acompanhante = new Acompanhante();
+
+        acompanhante.setUsuarioId(usuario.getId());
+        acompanhante.setNome(usuario.getNome());
+
+        acompanhanteRepository.save(acompanhante);
     }
 }

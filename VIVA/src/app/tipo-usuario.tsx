@@ -6,10 +6,15 @@ import {
   espacamentos,
   tipografia,
 } from '@/constants/themes';
+
+import { useNotificacoes } from '@/components/Notificacoes';
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
+import { useState } from 'react';
+
 import {
-  Alert,
+  ActivityIndicator,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -17,16 +22,23 @@ import {
 } from 'react-native';
 
 export default function TipoUsuarioScreen() {
+  const { mostrarNotificacao } = useNotificacoes();
+
+  const [carregando, setCarregando] = useState(false);
 
   async function escolherTipo(
     tipo: 'familiar' | 'acompanhante'
   ) {
+    if (carregando) return;
+
     try {
+      setCarregando(true);
+
       const usuarioSalvo = await AsyncStorage.getItem('@viva_usuario');
 
       if (!usuarioSalvo) {
-        Alert.alert(
-          'Erro',
+        mostrarNotificacao(
+          'error',
           'Não foi possível identificar sua conta. Faça o cadastro novamente.'
         );
         return;
@@ -48,8 +60,8 @@ export default function TipoUsuarioScreen() {
       const dados = await resposta.json();
 
       if (!resposta.ok) {
-        Alert.alert(
-          'Erro',
+        mostrarNotificacao(
+          'error',
           dados.erro || 'Não foi possível salvar seu perfil.'
         );
         return;
@@ -65,34 +77,32 @@ export default function TipoUsuarioScreen() {
         })
       );
 
-      Alert.alert(
-        'Perfil salvo!',
+      mostrarNotificacao(
+        'success',
         `Seu perfil foi definido como ${
           tipo === 'familiar'
             ? 'Familiar / Responsável'
             : 'Acompanhante'
         }.`,
-        [
-          {
-            text: 'Continuar',
-            onPress: () => {
-              if (tipo === 'familiar') {
-                router.replace('/home-familiar');
-              } else {
-                router.replace('/home-acompanhante');
-              }
-            },
-          },
-        ]
+        'Perfil salvo!'
       );
+
+      if (tipo === 'familiar') {
+        router.replace('/home-familiar');
+      } else {
+        router.replace('/home-acompanhante');
+      }
 
     } catch (error) {
       console.log('Erro ao escolher tipo:', error);
 
-      Alert.alert(
-        'Erro',
+      mostrarNotificacao(
+        'error',
         'Não foi possível conectar ao servidor.'
       );
+
+    } finally {
+      setCarregando(false);
     }
   }
 
@@ -113,8 +123,13 @@ export default function TipoUsuarioScreen() {
         </Text>
 
         <TouchableOpacity
-          style={styles.option}
+          style={[
+            styles.option,
+            carregando && styles.optionDisabled,
+          ]}
           onPress={() => escolherTipo('familiar')}
+          disabled={carregando}
+          activeOpacity={0.8}
         >
           <Text style={styles.optionTitle}>
             👨‍👩‍👦 Familiar / Responsável
@@ -123,11 +138,23 @@ export default function TipoUsuarioScreen() {
           <Text style={styles.optionDescription}>
             Encontrar e solicitar acompanhantes.
           </Text>
+
+          {carregando && (
+            <ActivityIndicator
+              color={colors.violeta}
+              style={styles.loader}
+            />
+          )}
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.option}
+          style={[
+            styles.option,
+            carregando && styles.optionDisabled,
+          ]}
           onPress={() => escolherTipo('acompanhante')}
+          disabled={carregando}
+          activeOpacity={0.8}
         >
           <Text style={styles.optionTitle}>
             🤝 Acompanhante
@@ -141,6 +168,7 @@ export default function TipoUsuarioScreen() {
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => router.back()}
+          disabled={carregando}
         >
           <Text style={styles.backButtonText}>
             VOLTAR
@@ -189,6 +217,10 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
 
+  optionDisabled: {
+    opacity: 0.65,
+  },
+
   optionTitle: {
     ...tipografia.titleSecao,
     fontSize: 18,
@@ -198,6 +230,10 @@ const styles = StyleSheet.create({
   optionDescription: {
     ...tipografia.body,
     fontSize: 15,
+  },
+
+  loader: {
+    marginTop: 12,
   },
 
   backButton: {

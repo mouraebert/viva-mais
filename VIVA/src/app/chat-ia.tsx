@@ -2,18 +2,19 @@
 import { API_URL } from '@/constants/api';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
+import Markdown from 'react-native-markdown-display';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
-    ActivityIndicator,
-    FlatList,
-    KeyboardAvoidingView,
-    Platform,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 
 type Mensagem = {
@@ -22,32 +23,80 @@ type Mensagem = {
   tipo: 'usuario' | 'ia';
 };
 
+const estilosMarkdown = {
+  body: {
+    fontSize: 14,
+    lineHeight: 21,
+    color: '#222222',
+  },
+  heading1: {
+    fontSize: 20,
+    fontWeight: 'bold' as const,
+    color: '#8065B8',
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  heading2: {
+    fontSize: 17,
+    fontWeight: 'bold' as const,
+    color: '#8065B8',
+    marginTop: 8,
+    marginBottom: 6,
+  },
+  strong: {
+    fontWeight: 'bold' as const,
+    color: '#222222',
+  },
+  em: {
+    fontStyle: 'italic' as const,
+  },
+  bullet_list: {
+    marginVertical: 5,
+  },
+  ordered_list: {
+    marginVertical: 5,
+  },
+  list_item: {
+    marginVertical: 3,
+  },
+  paragraph: {
+    marginTop: 0,
+    marginBottom: 9,
+  },
+  code_inline: {
+    backgroundColor: '#DCEBDD',
+    color: '#285C35',
+    borderRadius: 4,
+  },
+};
+
 export default function ChatIA() {
   const [mensagens, setMensagens] = useState<Mensagem[]>([
     {
       id: '1',
+      texto:
+        'Olá! Seja muito bem-vindo(a) ao **VIVA+**! 💚\n\nEu sou o assistente virtual do VIVA+. Estou aqui para ajudar você com dúvidas sobre o acompanhamento e o funcionamento do aplicativo.\n\nComo posso ajudar você hoje?',
       tipo: 'ia',
-      texto: 'Olá! 👋 Sou o assistente virtual do VIVA+. Como posso ajudar você hoje?',
     },
   ]);
 
   const [texto, setTexto] = useState('');
   const [carregando, setCarregando] = useState(false);
 
-  // ENVIAR MENSAGEM PARA A IA
-
   async function enviarMensagem() {
-    const mensagem = texto.trim();
+    const mensagemEnviada = texto.trim();
 
-    if (!mensagem || carregando) return;
+    if (!mensagemEnviada || carregando) {
+      return;
+    }
 
     const novaMensagem: Mensagem = {
       id: Date.now().toString(),
+      texto: mensagemEnviada,
       tipo: 'usuario',
-      texto: mensagem,
     };
 
-    setMensagens((anterior) => [...anterior, novaMensagem]);
+    setMensagens((anteriores) => [...anteriores, novaMensagem]);
     setTexto('');
     setCarregando(true);
 
@@ -57,57 +106,45 @@ export default function ChatIA() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ mensagem }),
+        body: JSON.stringify({
+          mensagem: mensagemEnviada,
+        }),
       });
+
+      console.log('STATUS DA API:', resposta.status);
 
       const dados = await resposta.json();
 
-      // LOGS PARA IDENTIFICAR POSSÍVEIS ERROS
-
-      console.log('STATUS DA API:', resposta.status);
       console.log('RESPOSTA DO BACKEND:', dados);
 
       if (!resposta.ok) {
-        throw new Error(
-          dados.message ||
-          dados.error ||
-          `Erro HTTP ${resposta.status}`
-        );
+        throw new Error('Não foi possível obter uma resposta da IA.');
       }
 
-      if (!dados.resposta) {
-        throw new Error('O backend não retornou uma resposta válida.');
-      }
+      const mensagemIA: Mensagem = {
+        id: (Date.now() + 1).toString(),
+        texto:
+          dados.resposta ||
+          'Desculpe, não consegui gerar uma resposta neste momento.',
+        tipo: 'ia',
+      };
 
-      // ADICIONAR RESPOSTA DA IA
-
-      setMensagens((anterior) => [
-        ...anterior,
-        {
-          id: (Date.now() + 1).toString(),
-          tipo: 'ia',
-          texto: dados.resposta,
-        },
-      ]);
-
+      setMensagens((anteriores) => [...anteriores, mensagemIA]);
     } catch (erro) {
-      console.log('Erro no chat IA:', erro);
+      console.error('ERRO AO ENVIAR MENSAGEM:', erro);
 
-      setMensagens((anterior) => [
-        ...anterior,
-        {
-          id: (Date.now() + 1).toString(),
-          tipo: 'ia',
-          texto: 'Não consegui responder agora. Verifique sua conexão e tente novamente.',
-        },
-      ]);
+      const mensagemErro: Mensagem = {
+        id: (Date.now() + 2).toString(),
+        texto:
+          'Desculpe, ocorreu um erro ao conversar com o assistente. Verifique sua conexão e tente novamente.',
+        tipo: 'ia',
+      };
 
+      setMensagens((anteriores) => [...anteriores, mensagemErro]);
     } finally {
       setCarregando(false);
     }
   }
-
-  // EXIBIR MENSAGENS
 
   function renderizarMensagem({ item }: { item: Mensagem }) {
     const usuario = item.tipo === 'usuario';
@@ -115,30 +152,22 @@ export default function ChatIA() {
     return (
       <View
         style={[
-          estilos.linhaMensagem,
-          usuario ? estilos.linhaUsuario : estilos.linhaIA,
+          estilos.balao,
+          usuario ? estilos.balaoUsuario : estilos.balaoIA,
         ]}
       >
-        <View
-          style={[
-            estilos.balao,
-            usuario ? estilos.balaoUsuario : estilos.balaoIA,
-          ]}
-        >
-          <Text
-            style={[
-              estilos.textoMensagem,
-              usuario && estilos.textoUsuario,
-            ]}
-          >
+        {usuario ? (
+          <Text style={[estilos.textoMensagem, estilos.textoUsuario]}>
             {item.texto}
           </Text>
-        </View>
+        ) : (
+          <Markdown style={estilosMarkdown}>
+            {item.texto}
+          </Markdown>
+        )}
       </View>
     );
   }
-
-  // TELA DO CHAT
 
   return (
     <>
@@ -148,73 +177,58 @@ export default function ChatIA() {
         }}
       />
 
-      <SafeAreaView
-        style={estilos.container}
-        edges={['top', 'bottom']}
-      >
+      <SafeAreaView style={estilos.container}>
         <KeyboardAvoidingView
           style={estilos.teclado}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           keyboardVerticalOffset={0}
         >
-
           {/* CABEÇALHO */}
-
           <View style={estilos.cabecalho}>
-            <TouchableOpacity onPress={() => router.back()}>
-              <Text style={estilos.voltar}>‹</Text>
+            <TouchableOpacity
+              style={estilos.botaoVoltar}
+              onPress={() => router.back()}
+            >
+              <Text style={estilos.textoVoltar}>‹</Text>
             </TouchableOpacity>
 
-            <View style={estilos.tituloArea}>
-              <Text style={estilos.titulo}>
-                VIVA+ IA
-              </Text>
-
-              <Text style={estilos.status}>
-                ● Assistente virtual
+            <View style={estilos.infoCabecalho}>
+              <Text style={estilos.titulo}>Assistente VIVA+</Text>
+              <Text style={estilos.subtitulo}>
+                Estamos aqui para ajudar 💚
               </Text>
             </View>
-
-            <Text style={estilos.icone}>
-              🤖
-            </Text>
           </View>
 
-          {/* LISTA DE MENSAGENS */}
-
+          {/* CONVERSA */}
           <FlatList
-            style={estilos.lista}
             data={mensagens}
             keyExtractor={(item) => item.id}
             renderItem={renderizarMensagem}
-            contentContainerStyle={estilos.conteudoLista}
-            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={estilos.listaMensagens}
             showsVerticalScrollIndicator={false}
           />
 
-          {/* CARREGAMENTO */}
-
+          {/* INDICADOR DE CARREGAMENTO */}
           {carregando && (
             <View style={estilos.carregando}>
-              <ActivityIndicator color="#159D49" />
-
+              <ActivityIndicator size="small" color="#78A98A" />
               <Text style={estilos.textoCarregando}>
-                O assistente está respondendo...
+                O assistente está digitando...
               </Text>
             </View>
           )}
 
-          {/* CAMPO DE DIGITAÇÃO */}
-
-          <View style={estilos.areaEntrada}>
+          {/* CAMPO DE MENSAGEM */}
+          <View style={estilos.areaEnvio}>
             <TextInput
-              style={estilos.campo}
+              style={estilos.campoTexto}
               placeholder="Digite sua mensagem..."
-              placeholderTextColor="#888888"
+              placeholderTextColor="#999999"
               value={texto}
               onChangeText={setTexto}
               multiline
-              maxLength={4000}
+              maxLength={2000}
             />
 
             <TouchableOpacity
@@ -225,25 +239,19 @@ export default function ChatIA() {
               onPress={enviarMensagem}
               disabled={!texto.trim() || carregando}
             >
-              <Text style={estilos.textoBotao}>
-                ➤
-              </Text>
+              <Text style={estilos.textoEnviar}>➤</Text>
             </TouchableOpacity>
           </View>
-
         </KeyboardAvoidingView>
       </SafeAreaView>
     </>
   );
 }
 
-// ESTILOS
-
 const estilos = StyleSheet.create({
-
   container: {
     flex: 1,
-    backgroundColor: '#F9F8F4',
+    backgroundColor: '#F8F7FB',
   },
 
   teclado: {
@@ -253,80 +261,73 @@ const estilos = StyleSheet.create({
   cabecalho: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 18,
     backgroundColor: '#FFFFFF',
+    paddingHorizontal: 18,
+    paddingVertical: 15,
     borderBottomWidth: 1,
-    borderBottomColor: '#EEEEEE',
+    borderBottomColor: '#EEEEF2',
   },
 
-  voltar: {
-    fontSize: 38,
-    color: '#222222',
-    marginRight: 15,
+  botaoVoltar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#F0EBF8',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 
-  tituloArea: {
-    flex: 1,
+  textoVoltar: {
+    fontSize: 32,
+    color: '#8065B8',
+    lineHeight: 36,
+  },
+
+  infoCabecalho: {
+    marginLeft: 12,
   },
 
   titulo: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: 'bold',
-    color: '#222222',
+    color: '#8065B8',
   },
 
-  status: {
+  subtitulo: {
     fontSize: 12,
-    color: '#159D49',
+    color: '#777777',
     marginTop: 3,
   },
 
-  icone: {
-    fontSize: 27,
-  },
-
-  lista: {
-    flex: 1,
-  },
-
-  conteudoLista: {
+  listaMensagens: {
     padding: 16,
-    paddingBottom: 25,
-  },
-
-  linhaMensagem: {
-    flexDirection: 'row',
-    marginBottom: 14,
-  },
-
-  linhaUsuario: {
-    justifyContent: 'flex-end',
-  },
-
-  linhaIA: {
-    justifyContent: 'flex-start',
+    paddingBottom: 20,
   },
 
   balao: {
-    maxWidth: '85%',
+    maxWidth: '88%',
     padding: 13,
-    borderRadius: 15,
+    borderRadius: 16,
+    marginBottom: 12,
   },
 
   balaoUsuario: {
-    backgroundColor: '#159D49',
+    alignSelf: 'flex-end',
+    backgroundColor: '#8065B8',
     borderBottomRightRadius: 4,
   },
 
   balaoIA: {
-    backgroundColor: '#E8F4E9',
+    alignSelf: 'flex-start',
+    backgroundColor: '#FFFFFF',
     borderBottomLeftRadius: 4,
+    borderWidth: 1,
+    borderColor: '#ECE8F2',
   },
 
   textoMensagem: {
     fontSize: 14,
     lineHeight: 21,
-    color: '#222222',
   },
 
   textoUsuario: {
@@ -336,53 +337,54 @@ const estilos = StyleSheet.create({
   carregando: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 18,
+    paddingHorizontal: 20,
     paddingVertical: 10,
   },
 
   textoCarregando: {
-    color: '#666666',
+    marginLeft: 9,
     fontSize: 12,
+    color: '#777777',
   },
 
-  areaEntrada: {
+  areaEnvio: {
     flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
+    alignItems: 'flex-end',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#EEEEEE',
-    gap: 10,
+    borderTopColor: '#EEEEF2',
   },
 
-  campo: {
+  campoTexto: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    minHeight: 46,
+    maxHeight: 110,
+    backgroundColor: '#F5F3F8',
     borderRadius: 22,
     paddingHorizontal: 17,
     paddingVertical: 12,
     fontSize: 14,
-    maxHeight: 110,
     color: '#222222',
   },
 
   botaoEnviar: {
-    width: 45,
-    height: 45,
-    borderRadius: 25,
-    backgroundColor: '#159D49',
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: '#8065B8',
     justifyContent: 'center',
     alignItems: 'center',
+    marginLeft: 9,
   },
 
   botaoDesativado: {
     opacity: 0.45,
   },
 
-  textoBotao: {
-    fontSize: 21,
+  textoEnviar: {
     color: '#FFFFFF',
+    fontSize: 20,
   },
-
 });

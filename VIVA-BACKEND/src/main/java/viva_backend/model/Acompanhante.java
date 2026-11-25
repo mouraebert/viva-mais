@@ -34,6 +34,13 @@ public class Acompanhante {
     @Column(name = "valor_hora")
     private BigDecimal valorHora;
 
+    // NOVOS CAMPOS
+    @Column(name = "apresentacao", columnDefinition = "TEXT")
+    private String apresentacao;
+
+    @Column(name = "disponibilidade", columnDefinition = "TEXT")
+    private String disponibilidade;
+
     public Acompanhante() {
     }
 
@@ -69,6 +76,14 @@ public class Acompanhante {
         return valorHora;
     }
 
+    public String getApresentacao() {
+        return apresentacao;
+    }
+
+    public String getDisponibilidade() {
+        return disponibilidade;
+    }
+
     public void setUsuarioId(Long usuarioId) {
         this.usuarioId = usuarioId;
     }
@@ -91,5 +106,13 @@ public class Acompanhante {
 
     public void setValorHora(BigDecimal valorHora) {
         this.valorHora = valorHora;
+    }
+
+    public void setApresentacao(String apresentacao) {
+        this.apresentacao = apresentacao;
+    }
+
+    public void setDisponibilidade(String disponibilidade) {
+        this.disponibilidade = disponibilidade;
     }
 }

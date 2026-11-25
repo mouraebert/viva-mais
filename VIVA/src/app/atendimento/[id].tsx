@@ -1,4 +1,5 @@
 
+import { useNotificacoes } from '@/components/Notificacoes';
 import { API_URL } from '@/constants/api';
 import {
   colors,
@@ -12,7 +13,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -49,6 +49,7 @@ type Usuario = {
 
 export default function AtendimentoScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { mostrarNotificacao, confirmar } = useNotificacoes();
 
   const idSolicitacao = Number(id);
 
@@ -79,11 +80,13 @@ export default function AtendimentoScreen() {
         !Number.isInteger(idSolicitacao) ||
         idSolicitacao <= 0
       ) {
-        Alert.alert('Erro', 'Atendimento não identificado.');
+        mostrarNotificacao(
+          'error',
+          'Atendimento não identificado.',
+          'Erro'
+        );
         return;
       }
-
-      // Buscar solicitação no Spring Boot
 
       const respostaSolicitacao = await fetch(
         `${API_URL}/solicitacoes/${idSolicitacao}`
@@ -95,9 +98,10 @@ export default function AtendimentoScreen() {
           respostaSolicitacao.status
         );
 
-        Alert.alert(
-          'Erro',
-          'Não foi possível carregar o atendimento.'
+        mostrarNotificacao(
+          'error',
+          'Não foi possível carregar o atendimento.',
+          'Erro'
         );
         return;
       }
@@ -111,8 +115,6 @@ export default function AtendimentoScreen() {
       );
 
       setSolicitacao(solicitacaoEncontrada);
-
-      // Buscar acompanhante no Spring Boot
 
       const respostaAcompanhante = await fetch(
         `${API_URL}/acompanhantes/${solicitacaoEncontrada.acompanhanteId}`
@@ -137,9 +139,10 @@ export default function AtendimentoScreen() {
     } catch (error) {
       console.log('ERRO AO CARREGAR ATENDIMENTO:', error);
 
-      Alert.alert(
-        'Erro',
-        'Ocorreu um erro ao carregar o atendimento.'
+      mostrarNotificacao(
+        'error',
+        'Ocorreu um erro ao carregar o atendimento.',
+        'Erro'
       );
     } finally {
       setCarregando(false);
@@ -159,9 +162,10 @@ export default function AtendimentoScreen() {
       const usuarioSalvo = await AsyncStorage.getItem('@viva_usuario');
 
       if (!usuarioSalvo) {
-        Alert.alert(
-          'Erro',
-          'Usuário não identificado. Faça login novamente.'
+        mostrarNotificacao(
+          'warning',
+          'Usuário não identificado. Faça login novamente.',
+          'Sessão não encontrada'
         );
         return false;
       }
@@ -194,11 +198,12 @@ export default function AtendimentoScreen() {
           dados
         );
 
-        Alert.alert(
-          'Não foi possível atualizar',
+        mostrarNotificacao(
+          'error',
           dados?.mensagem ||
             dados?.erro ||
-            'Verifique se o atendimento ainda pode ser alterado.'
+            'Verifique se o atendimento ainda pode ser alterado.',
+          'Não foi possível atualizar'
         );
 
         return false;
@@ -210,9 +215,10 @@ export default function AtendimentoScreen() {
     } catch (error) {
       console.log('ERRO AO ATUALIZAR STATUS:', error);
 
-      Alert.alert(
-        'Erro',
-        'Não foi possível comunicar com o servidor.'
+      mostrarNotificacao(
+        'error',
+        'Não foi possível comunicar com o servidor.',
+        'Erro de conexão'
       );
 
       return false;
@@ -251,33 +257,29 @@ export default function AtendimentoScreen() {
   // CANCELAR ATENDIMENTO
   // ==========================================
 
-  function cancelarAtendimento() {
+  async function cancelarAtendimento() {
     if (!solicitacao) return;
 
-    Alert.alert(
-      'Cancelar atendimento?',
-      'Tem certeza que deseja cancelar esta solicitação?',
-      [
-        {
-          text: 'Voltar',
-          style: 'cancel',
-        },
-        {
-          text: 'Cancelar atendimento',
-          style: 'destructive',
-          onPress: async () => {
-            const sucesso = await atualizarStatus('Cancelado');
+    const confirmado = await confirmar({
+      titulo: 'Cancelar atendimento?',
+      mensagem:
+        'Tem certeza que deseja cancelar esta solicitação?',
+      textoConfirmar: 'Cancelar atendimento',
+      textoCancelar: 'Voltar',
+      destrutivo: true,
+    });
 
-            if (sucesso) {
-              Alert.alert(
-                'Atendimento cancelado',
-                'A solicitação foi cancelada.'
-              );
-            }
-          },
-        },
-      ]
-    );
+    if (!confirmado) return;
+
+    const sucesso = await atualizarStatus('Cancelado');
+
+    if (sucesso) {
+      mostrarNotificacao(
+        'success',
+        'A solicitação foi cancelada.',
+        'Atendimento cancelado'
+      );
+    }
   }
 
   // ==========================================
@@ -572,7 +574,7 @@ const styles = StyleSheet.create({
     ...componentes.BtnPrimario,
     minHeight: 55,
     height: 55,
-    backgroundColor: '#333333',
+    backgroundColor: '#8065B8',
     marginTop: 5,
     marginBottom: 15,
     paddingHorizontal: 12,

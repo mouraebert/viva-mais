@@ -96,15 +96,33 @@ public class AcompanhanteController {
         acompanhante.setServico(dados.servico().trim());
         acompanhante.setValorHora(dados.valorHora());
 
+        // Novos campos do perfil
+        acompanhante.setApresentacao(
+                dados.apresentacao() != null
+                        ? dados.apresentacao().trim()
+                        : null
+        );
+
+        acompanhante.setDisponibilidade(
+                dados.disponibilidade() != null
+                        ? dados.disponibilidade().trim()
+                        : null
+        );
+
         return repository.save(acompanhante);
     }
 
-    // Dados recebidos do aplicativo
+    // ==========================================
+    // DADOS RECEBIDOS DO APLICATIVO
+    // ==========================================
+
     public record PerfilRequest(
             Long usuarioId,
             String experiencia,
             String servico,
-            BigDecimal valorHora
+            BigDecimal valorHora,
+            String apresentacao,
+            String disponibilidade
     ) {
     }
 }

@@ -1,6 +1,14 @@
 export const colors = {
+
+  //Paletas Cores
+  roxoFort: '#432078', //Roxo Forte
+  violeta: '#7448B8', //Violeta
+  lavanda: '#BCA3E8', //Roxo Muito Fraco (lavanda)
+  brancoLilas: '#F3EFF9', //Branco + Lilas
+  verdeSalvia: '#8EAE9A', //Verde fraco (salvia)
+
   // Fundos
-  background: '#FAF9F5',           // Fundo da aplicação
+  background: '#F3EFF9',           // Fundo da aplicação
   fundoCard: '#FFFFFF',         
   destaque: '#F7F3E8',    // Card em destaque 
   badgeConfirmBg: '#E3EBD8', //Fundo do status do atendimento
@@ -26,13 +34,13 @@ export const tipografia = {
   logo: { // Logo do app
     fontSize: 22,
     fontWeight: '800' as const,
-    color: colors.text,
+    color: colors.roxoFort,
   },
 
     title: { // Saudação / título principal
     fontSize: 26,
     fontWeight: '700' as const,
-    color: colors.text,
+    color: colors.violeta,
   },
 
   titleSecao: {
@@ -51,7 +59,7 @@ export const tipografia = {
 
   body: {
     // Texto do corpo / descrições 
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '400' as const,
     color: colors.textSec,
   },

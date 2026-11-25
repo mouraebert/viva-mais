@@ -22,6 +22,7 @@ public class GeminiService {
     private final RestClient restClient = RestClient.create();
 
     private static final int MAX_TENTATIVAS = 4;
+    private static final int MAX_OUTPUT_TOKENS = 2048;
 
     public String conversar(String mensagem) {
 
@@ -34,7 +35,7 @@ public class GeminiService {
 
         String url =
             "https://generativelanguage.googleapis.com/v1beta/models/"
-    +       "gemini-flash-lite-latest:generateContent";
+            + "gemini-flash-lite-latest:generateContent";
 
         String instrucao = """
             Você é o assistente virtual do VIVA+, um aplicativo que
@@ -49,15 +50,26 @@ public class GeminiService {
             ou solicitações.
 
             Não substitua orientações de profissionais de saúde.
+
+            Produza respostas completas, com início, desenvolvimento
+            e conclusão. Nunca interrompa uma frase no meio.
+            Seja objetivo, mas não sacrifique informações importantes.
             """;
 
         Map<String, Object> corpo = Map.of(
             "system_instruction",
             Map.of("parts", List.of(Map.of("text", instrucao))),
+
             "contents",
             List.of(Map.of(
                 "parts", List.of(Map.of("text", mensagem))
-            ))
+            )),
+
+            "generationConfig",
+            Map.of(
+                "maxOutputTokens", MAX_OUTPUT_TOKENS,
+                "temperature", 0.7
+            )
         );
 
         for (int tentativa = 1; tentativa <= MAX_TENTATIVAS; tentativa++) {
@@ -72,9 +84,13 @@ public class GeminiService {
                     .retrieve()
                     .body(JsonNode.class);
 
-                if (resposta == null
-                        || !resposta.path("candidates").isArray()
-                        || resposta.path("candidates").isEmpty()) {
+                JsonNode candidates = resposta == null
+                    ? null
+                    : resposta.path("candidates");
+
+                if (candidates == null
+                        || !candidates.isArray()
+                        || candidates.isEmpty()) {
 
                     throw new ResponseStatusException(
                         HttpStatus.SERVICE_UNAVAILABLE,
@@ -82,9 +98,52 @@ public class GeminiService {
                     );
                 }
 
-                return resposta.path("candidates").get(0)
-                    .path("content").path("parts").get(0)
-                    .path("text").asText();
+                JsonNode candidato = candidates.get(0);
+
+                String finishReason = candidato
+                    .path("finishReason")
+                    .asText();
+
+                System.out.println(
+                    "MOTIVO DO FIM DA RESPOSTA GEMINI: " + finishReason
+                );
+
+                if ("MAX_TOKENS".equals(finishReason)) {
+                    System.out.println(
+                        "AVISO: O Gemini atingiu o limite de tokens."
+                    );
+                }
+
+                JsonNode partes = candidato
+                    .path("content")
+                    .path("parts");
+
+                if (!partes.isArray()) {
+                    throw new ResponseStatusException(
+                        HttpStatus.SERVICE_UNAVAILABLE,
+                        "A resposta do Gemini não contém texto."
+                    );
+                }
+
+                StringBuilder textoCompleto = new StringBuilder();
+
+                for (JsonNode parte : partes) {
+
+                    String texto = parte.path("text").asText("");
+
+                    if (!texto.isBlank()) {
+                        textoCompleto.append(texto);
+                     }
+                }   
+
+                if (textoCompleto.isEmpty()) {
+                    throw new ResponseStatusException(
+                        HttpStatus.SERVICE_UNAVAILABLE,
+                        "O Gemini retornou uma resposta vazia."
+                    );
+                }
+
+                return textoCompleto.toString();
 
             } catch (HttpServerErrorException.ServiceUnavailable erro) {
 
